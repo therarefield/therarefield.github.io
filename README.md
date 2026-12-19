@@ -78,3 +78,7 @@ English (`en`, the default) and Czech (`cs`). The choice is saved in `localStora
 - `src/i18n/en.ts` and `src/i18n/cs.ts` hold every piece of interface text. TypeScript fails the build if a Czech entry is missing.
 - `src/i18n/prompts.cs.ts` holds the Czech prompt texts, by prompt id. A test fails if a prompt has no translation, so add one with every new prompt.
 - Answers are typed and shown in English in both languages.
+
+## Licence
+
+The code, art and prompts are under the [MIT licence](LICENSE). The fonts are not ours: they keep their own licences, in `public/font-licences/`.
