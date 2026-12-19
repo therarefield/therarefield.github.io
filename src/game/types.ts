@@ -50,12 +50,3 @@ export interface Release {
 export type RoundResult =
   | { kind: 'answered'; promptId: string; guess: string; answer: string; tier: TierId }
   | { kind: 'turbulence'; promptId: string; guess: string | null; reason: 'invalid' | 'timeout' }
-
-export type Mode = 'daily' | 'survival' | 'freeFlight'
-
-export interface Run {
-  mode: Mode
-  /** UTC date, daily runs only. */
-  date?: string
-  rounds: RoundResult[]
-}
