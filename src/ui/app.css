@@ -1,3 +1,47 @@
+/* Both fonts are under the SIL Open Font License; see src/fonts. */
+@font-face {
+  font-family: 'Sansita Swashed';
+  font-weight: 800;
+  font-display: swap;
+  src: url('../fonts/sansita-swashed-latin-800-normal.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Sansita Swashed';
+  font-weight: 800;
+  font-display: swap;
+  src: url('../fonts/sansita-swashed-latin-ext-800-normal.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Atkinson Hyperlegible';
+  font-weight: 400;
+  font-display: swap;
+  src: url('../fonts/atkinson-hyperlegible-latin-400-normal.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Atkinson Hyperlegible';
+  font-weight: 400;
+  font-display: swap;
+  src: url('../fonts/atkinson-hyperlegible-latin-ext-400-normal.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Atkinson Hyperlegible';
+  font-weight: 700;
+  font-display: swap;
+  src: url('../fonts/atkinson-hyperlegible-latin-700-normal.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Atkinson Hyperlegible';
+  font-weight: 700;
+  font-display: swap;
+  src: url('../fonts/atkinson-hyperlegible-latin-ext-700-normal.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
 :root {
   --ink: #2c2a35;
   --soft: #5d5866;
@@ -5,13 +49,24 @@
   --card: #fffaf1;
   --line: #d9c7ad;
   --ember: #b5401f;
-  font-family: system-ui, sans-serif;
+  --display: 'Sansita Swashed', Georgia, serif;
+  font-family: 'Atkinson Hyperlegible', system-ui, sans-serif;
   line-height: 1.45;
   color: var(--ink);
-  background: var(--paper);
+  background: #86bfe0;
 }
 * { box-sizing: border-box; }
 body { margin: 0; }
+
+.sky, .sky > * { position: fixed; inset: 0; width: 100%; height: 100lvh; }
+.sky { z-index: -1; overflow: hidden; pointer-events: none; background: #0a0f30; }
+.grain { mix-blend-mode: soft-light; }
+
+.panel {
+  background: rgb(255 250 241 / 0.94);
+  border-radius: 18px;
+  box-shadow: 0 1px 0 #fff inset, 0 10px 30px rgb(30 20 50 / 0.22);
+}
 h1, h2, p { margin: 0; }
 ul, ol { list-style: none; margin: 0; padding: 0; }
 
@@ -34,26 +89,26 @@ button {
 .plain { border: 0; background: none; text-decoration: underline; text-underline-offset: 3px; }
 :focus-visible { outline: 3px solid var(--ember); outline-offset: 3px; }
 
-.page {
-  max-width: 34rem;
-  margin: 0 auto;
-  padding: clamp(2rem, 8vh, 5rem) 1.25rem 2rem;
-  display: grid;
+.page { padding: clamp(1.5rem, 6vh, 4rem) 1.25rem max(1.25rem, env(safe-area-inset-bottom)); }
+.title.ink { color: var(--ink); }
+.title.cream { color: #fff8ea; }
+.title h1 { font-size: clamp(3.2rem, 16vw, 6.5rem); line-height: 1.2; }
+h1, .stamp h2, .ticket h2, .how-to h2 { font-family: var(--display); font-weight: 800; }
+.lead { font-size: 1.2rem; font-weight: 700; text-wrap: balance; }
+.ticket h2 { font-size: 1.7rem; line-height: 1.1; }
+.ticket, .results .panel { display: grid; gap: 0.6rem; padding: 1.25rem; }
+.results h1 { font-size: 3rem; line-height: 1.05; }
+
+.home {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
   gap: 1rem;
-  justify-items: start;
 }
-.page h1 { font-size: 3rem; line-height: 1.05; letter-spacing: -0.02em; }
-.lead { font-size: 1.2rem; }
-.ticket {
-  width: 100%;
-  margin-top: 1rem;
-  padding: 1.5rem;
-  display: grid;
-  gap: 0.75rem;
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: 16px;
-}
+.home .title { text-align: center; }
+/* Leaves the balloon room to show off; see balloonLayout(). */
+.results { padding-top: 250px; max-width: 36rem; margin: 0 auto; }
 
 /* Fills exactly the area left above the on-screen keyboard. */
 .flight {
@@ -61,13 +116,14 @@ button {
   inset: var(--view-top, 0) 0 auto;
   height: var(--view-height, 100dvh);
   overflow-y: auto;
-  padding: 0.9rem max(1.25rem, calc(50vw - 17rem)) 1rem;
+  padding: 0.75rem max(0.75rem, calc(50vw - 17rem)) 1rem;
   display: flex;
   flex-direction: column;
-  gap: clamp(0.75rem, 4vh, 2.5rem);
+  gap: 0.75rem;
 }
-.flight header { display: grid; gap: 0.25rem; }
-.count { font-size: 0.95rem; font-weight: 500; color: var(--soft); }
+.flight header { display: grid; gap: 0.25rem; padding: 0.6rem 1rem 0.8rem; }
+.asking.panel { padding: 0.8rem 1rem; }
+.count { font-family: inherit; font-size: 0.95rem; font-weight: 500; color: var(--soft); }
 .altitude, .fuel { display: grid; gap: 0.35rem; font-variant-numeric: tabular-nums; }
 .track { height: 8px; border-radius: 4px; background: #e9d9c0; overflow: hidden; }
 .track i { display: block; height: 100%; border-radius: 4px; background: #2f7f9e; }
@@ -94,19 +150,19 @@ button {
 .confirm { display: flex; flex-wrap: wrap; gap: 0.6rem; }
 .confirm p { width: 100%; font-weight: 600; }
 
-.reveal { display: grid; gap: 1rem; justify-items: center; text-align: center; }
-.asked { color: var(--soft); }
+.reveal { display: grid; gap: 0.75rem; justify-items: center; text-align: center; }
 .stamp {
   width: 100%;
-  padding: clamp(1rem, 4vh, 2rem) 1rem;
+  padding: clamp(0.75rem, 2vh, 1.5rem) 1rem;
   border-radius: 20px;
+  box-shadow: 0 10px 30px rgb(30 20 50 / 0.25);
   background: #cfc9d6;
   display: grid;
   gap: 0.3rem;
   justify-items: center;
   animation: land 0.35s cubic-bezier(0.2, 1.5, 0.5, 1);
 }
-.stamp .tier-icon { width: 64px; height: 64px; }
+.stamp .tier-icon { width: 52px; height: 52px; }
 .stamp h2 { font-size: clamp(1.9rem, 8vw, 2.8rem); line-height: 1.1; }
 .said { font-size: 1.15rem; font-weight: 600; overflow-wrap: anywhere; }
 .gain { font-size: 1.3rem; font-weight: 700; font-variant-numeric: tabular-nums; }
@@ -138,4 +194,15 @@ h2:focus { outline: none; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) {
   .stamp { animation: none; }
+}
+
+@media (min-width: 900px) {
+  .home { justify-content: center; gap: 2rem; width: 36rem; margin-left: 6vw; }
+  .home .title { text-align: left; }
+  .results { width: 36rem; margin: 0 0 0 6vw; padding-top: 2.5rem; }
+  .results .panel { padding: 1.75rem; }
+  /* Padding gives the panels' shadows room inside the scroll area. */
+  .flight { inset-inline: calc(6vw - 2.5rem) auto; width: 41rem; padding: 2.5rem; justify-content: center; gap: 1rem; }
+  .flight header { padding: 1rem 1.4rem 1.2rem; }
+  .asking.panel { padding: 1.4rem; }
 }

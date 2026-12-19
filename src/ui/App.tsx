@@ -1,6 +1,9 @@
 import { useState } from 'react'
 import { utcDate } from '../game/daily.ts'
 import { isComplete, streak } from '../game/dailyRun.ts'
+import { altitude } from '../game/scoring.ts'
+import type { SkyView } from '../sky/scene.ts'
+import { Sky } from '../sky/Sky.tsx'
 import { advance } from '../state/dailyActions.ts'
 import { useDailyRuns } from '../state/dailyStore.ts'
 import { Flight } from './Flight.tsx'
@@ -29,11 +32,20 @@ export function App() {
   const days = streak(runs, today)
   const showHelp = () => setHelp(true)
 
+  let sky: SkyView
   let screen
   if (run && view.screen === 'flight') {
+    const last = run.current ? undefined : run.rounds.at(-1)
+    sky = {
+      altitude: altitude(run.rounds),
+      screen: 'flight',
+      reaction: last ? (last.kind === 'answered' ? last.tier : 'turbulence') : null,
+    }
     screen = <Flight run={run} onFinish={() => setView({ screen: 'results', date: run.date })} />
   } else {
     const landed = run ?? (todaysRun && isComplete(todaysRun) ? todaysRun : undefined)
+    const shown = landed ?? todaysRun
+    sky = { altitude: altitude(shown?.rounds ?? []), screen: landed ? 'results' : 'home', reaction: null }
     screen = landed ? (
       <Results run={landed} today={today} streak={days} onHome={() => setView({ screen: 'home' })} onHelp={showHelp} />
     ) : (
@@ -51,6 +63,7 @@ export function App() {
   }
   return (
     <>
+      <Sky {...sky} />
       {screen}
       {help && <HowToPlay onClose={() => setHelp(false)} />}
     </>

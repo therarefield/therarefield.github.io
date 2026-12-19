@@ -14,7 +14,7 @@ export function Flight({ run, onFinish }: { run: DailyRun; onFinish: () => void 
   const number = run.rounds.length + (run.current ? 1 : 0)
   return (
     <main className="flight">
-      <header>
+      <header className="panel">
         <h1 className="count">
           Prompt {number} of {run.promptIds.length}
         </h1>
@@ -62,7 +62,7 @@ function Asking({ date, round }: { date: string; round: ActiveRound }) {
   }
 
   return (
-    <section className="asking">
+    <section className="panel asking">
       <Fuel date={date} round={round} />
       <h2 className="prompt" id="prompt">
         {prompt.text}
@@ -151,8 +151,8 @@ function Reveal({ run, onFinish }: { run: DailyRun; onFinish: () => void }) {
 
   return (
     <section className="reveal">
-      <p className="asked">{prompt.text}</p>
       <div className="stamp" role="status" style={{ background: tier?.colour }}>
+        <p>{prompt.text}</p>
         <TierIcon tier={tier?.id ?? 'turbulence'} />
         {result.kind === 'answered' ? (
           <p className="said">{result.answer}</p>

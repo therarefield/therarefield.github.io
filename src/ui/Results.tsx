@@ -21,6 +21,7 @@ export function Results({ run, today, streak, onHome, onHelp }: Props) {
   const isNewDay = run.date !== today
   return (
     <main className="page results">
+      <div className="panel">
       <p>Daily Ascent, {longDate(run.date)}</p>
       <h1>{metres(height)}</h1>
       <p className="lead">
@@ -67,6 +68,7 @@ export function Results({ run, today, streak, onHome, onHelp }: Props) {
       <button className="plain" onClick={onHelp}>
         How to play
       </button>
+      </div>
     </main>
   )
 }
