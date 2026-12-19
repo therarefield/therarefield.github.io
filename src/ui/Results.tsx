@@ -1,8 +1,9 @@
+import type { CSSProperties } from 'react'
 import { promptById } from '../data/index.ts'
 import { msToNextDaily } from '../game/daily.ts'
 import type { DailyRun } from '../game/dailyRun.ts'
 import { altitude, EDGE_OF_SPACE_M, reachedSpace, totalPoints } from '../game/scoring.ts'
-import { getTier } from '../game/tiers.ts'
+import { getTier, tierFill } from '../game/tiers.ts'
 import { countdown, longDate, metres, whereabouts } from './format.ts'
 import { useNow } from './hooks.ts'
 import { TierIcon } from './TierIcon.tsx'
@@ -39,11 +40,11 @@ export function Results({ run, today, streak, onHome, onHelp }: Props) {
         )}
       </p>
       <ol className="log">
-        {run.rounds.map((r) => {
+        {run.rounds.map((r, i) => {
           const tier = r.kind === 'answered' ? getTier(r.tier) : null
           return (
-            <li key={r.promptId}>
-              <span className="badge" style={{ background: tier?.colour }}>
+            <li key={r.promptId} style={{ '--i': i } as CSSProperties}>
+              <span className="badge" style={{ background: tier ? tierFill(tier) : undefined }}>
                 <TierIcon tier={tier?.id ?? 'turbulence'} />
               </span>
               <span>

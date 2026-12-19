@@ -26,8 +26,11 @@ export function Sky(view: SkyView) {
     scene.current = new SkyScene(canvas.current!, first.current)
     return () => scene.current?.destroy()
   }, [])
-  const { altitude, screen, reaction } = view
-  useEffect(() => scene.current?.update({ altitude, screen, reaction }), [altitude, screen, reaction])
+  const { altitude, screen, reaction, suspense, climbMs } = view
+  useEffect(
+    () => scene.current?.update({ altitude, screen, reaction, suspense, climbMs }),
+    [altitude, screen, reaction, suspense, climbMs],
+  )
 
   return (
     <div className="sky" aria-hidden="true">

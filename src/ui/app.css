@@ -81,13 +81,17 @@ button {
   padding: 0.7rem 1.5rem;
   border: 0;
   border-radius: 12px;
-  background: var(--ink);
+  background: linear-gradient(#c44a26, #a83818);
+  box-shadow: inset 0 1px 0 rgb(255 220 180 / 0.45), 0 3px 0 #742510, 0 6px 14px rgb(60 20 20 / 0.28);
   color: #fff;
-  font-weight: 650;
+  font-weight: 700;
+  transition: transform 0.08s, box-shadow 0.08s;
 }
-.primary:disabled { opacity: 0.45; cursor: default; }
+.primary:active { transform: translateY(3px); box-shadow: inset 0 1px 0 rgb(255 220 180 / 0.45), 0 0 0 #742510; }
+.primary.quiet { background: rgb(44 42 53 / 0.82); box-shadow: none; }
+.primary:disabled { background: #8a8390; box-shadow: none; cursor: default; }
 .plain { border: 0; background: none; text-decoration: underline; text-underline-offset: 3px; }
-:focus-visible { outline: 3px solid var(--ember); outline-offset: 3px; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; box-shadow: 0 0 0 3px #fff8ea; }
 
 .page { padding: clamp(1.5rem, 6vh, 4rem) 1.25rem max(1.25rem, env(safe-area-inset-bottom)); }
 .title.ink { color: var(--ink); }
@@ -121,16 +125,43 @@ h1, .stamp h2, .ticket h2, .how-to h2 { font-family: var(--display); font-weight
   flex-direction: column;
   gap: 0.75rem;
 }
-.flight header { display: grid; gap: 0.25rem; padding: 0.6rem 1rem 0.8rem; }
+.cockpit { position: relative; display: grid; gap: 0.2rem; padding: 0.6rem 4.2rem 0.75rem 5.6rem; min-height: 5.1rem; align-content: center; }
 .asking.panel { padding: 0.8rem 1rem; }
-.count { font-family: inherit; font-size: 0.95rem; font-weight: 500; color: var(--soft); }
-.altitude, .fuel { display: grid; gap: 0.35rem; font-variant-numeric: tabular-nums; }
-.track { height: 8px; border-radius: 4px; background: #e9d9c0; overflow: hidden; }
+.count { font-family: inherit; font-size: 0.95rem; font-weight: 400; color: var(--soft); }
+.altitude { font-variant-numeric: tabular-nums; }
+.altitude strong { font-size: 1.25rem; }
+.where { display: block; font-size: 0.95rem; line-height: 1.2; }
+.track { position: relative; height: 8px; border-radius: 4px; background: #e2cfb2; }
 .track i { display: block; height: 100%; border-radius: 4px; background: #2f7f9e; }
-.fuel .track { height: 14px; border-radius: 7px; }
-.fuel .track i { background: #e08a2c; border-radius: 7px; }
-.fuel.low { color: var(--ember); }
-.fuel.low .track i { background: var(--ember); }
+.track b { position: absolute; top: 0; width: 2px; height: 100%; background: rgb(255 255 255 / 0.8); }
+.dial { display: block; filter: drop-shadow(0 3px 4px rgb(40 20 30 / 0.35)); }
+.gauge-side { position: absolute; left: 0.6rem; top: 50%; transform: translateY(-50%); }
+.altimeter-dial { width: 4.4rem; }
+.ladder { display: none; }
+
+.question { display: flex; align-items: center; gap: 0.9rem; }
+.fuel { flex: none; }
+.fuel-dial { width: 5rem; }
+.fuel.low .fuel-dial { animation: throb 1s ease-in-out infinite; }
+@keyframes throb { 50% { transform: scale(1.07); } }
+
+.mute {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+  z-index: 2;
+  width: 46px;
+  height: 46px;
+  min-height: 0;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(255 250 241 / 0.92);
+  box-shadow: 0 3px 10px rgb(30 20 50 / 0.25);
+}
+.mute.in-flight { position: fixed; top: calc(var(--view-top, 0px) + 1.8rem); right: 1.25rem; background: #efe0c8; box-shadow: none; }
 
 .asking { display: grid; gap: clamp(0.6rem, 2.5vh, 1.5rem); }
 .prompt { font-size: clamp(1.4rem, 5.5vw, 2.1rem); line-height: 1.2; text-wrap: balance; }
@@ -152,17 +183,55 @@ h1, .stamp h2, .ticket h2, .how-to h2 { font-family: var(--display); font-weight
 
 .reveal { display: grid; gap: 0.75rem; justify-items: center; text-align: center; }
 .stamp {
+  position: relative;
   width: 100%;
   padding: clamp(0.75rem, 2vh, 1.5rem) 1rem;
   border-radius: 20px;
+  background: rgb(255 250 241 / 0.94);
   box-shadow: 0 10px 30px rgb(30 20 50 / 0.25);
-  background: #cfc9d6;
   display: grid;
   gap: 0.3rem;
   justify-items: center;
-  animation: land 0.35s cubic-bezier(0.2, 1.5, 0.5, 1);
 }
+.verdict { display: grid; gap: 0.2rem; justify-items: center; visibility: hidden; }
 .stamp .tier-icon { width: 52px; height: 52px; }
+.stamp h2 { font-size: clamp(2.1rem, 9vw, 3.2rem); line-height: 1.15; }
+.said { font-size: 1.2rem; font-weight: 700; overflow-wrap: anywhere; }
+.gain { font-size: 1.3rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+.waiting { position: absolute; bottom: 28%; display: flex; gap: 0.7rem; }
+.waiting i { width: 13px; height: 13px; border-radius: 50%; background: #e08a2c; animation: breathe 0.6s ease-in-out infinite alternate; }
+.waiting i:nth-child(2) { animation-delay: 0.15s; }
+.waiting i:nth-child(3) { animation-delay: 0.3s; }
+@keyframes breathe { from { opacity: 0.25; transform: scale(0.7); } }
+
+/* Landing takes LAND_MS (see reveal.ts). */
+.stamp.landed { animation: thud 0.35s ease-out; }
+.stamp.landed.turbulence { background: #cfc9d6; animation: rattle 0.35s linear; }
+.landed .verdict { visibility: visible; }
+.landed .tier-icon { animation: pop 0.35s cubic-bezier(0.2, 1.7, 0.4, 1); }
+.landed h2 { animation: slam 0.28s cubic-bezier(0.3, 0, 0.3, 1.25); }
+.landed.pigeon h2 { animation: droop 0.35s ease-in; }
+.landed.aurora { box-shadow: 0 0 0 3px rgb(255 255 255 / 0.5), 0 0 60px rgb(120 240 190 / 0.75); }
+.landed.outOfThisWorld {
+  background-image: radial-gradient(circle at 12% 22%, #fff 0 2px, transparent 3px), radial-gradient(circle at 88% 16%, #fff 0 3px, transparent 4px),
+    radial-gradient(circle at 80% 78%, #fff 0 2px, transparent 3px), radial-gradient(circle at 18% 80%, #fff 0 3px, transparent 4px),
+    radial-gradient(circle at 50% 40%, #ffe79a, #f2c14e 75%) !important;
+  box-shadow: 0 0 0 3px #fff3c8, 0 0 80px rgb(255 200 80 / 0.9);
+}
+@keyframes thud { from { transform: scale(0.96); } 60% { transform: scale(1.02); } }
+@keyframes slam { from { transform: scale(2.3); opacity: 0; } }
+@keyframes pop { from { transform: scale(0) rotate(-40deg); } }
+@keyframes droop { from { transform: translateY(-14px) rotate(-4deg); opacity: 0; } }
+@keyframes rattle { 20% { transform: translateX(-9px) rotate(-1deg); } 45% { transform: translateX(8px) rotate(1deg); } 70% { transform: translateX(-5px); } }
+
+/* Screens and panels drift in. */
+@keyframes rise { from { opacity: 0; transform: translateY(22px); } }
+.title, .ticket, .asking, .results .panel { animation: rise 0.3s cubic-bezier(0.2, 0.8, 0.3, 1) backwards; }
+.ticket { animation-delay: 0.08s; }
+.log li { animation: rise 0.4s ease-out backwards; animation-delay: calc(0.15s + var(--i) * 0.07s); }
+
+.tier-icon { width: 52px; height: 52px; }
 .stamp h2 { font-size: clamp(1.9rem, 8vw, 2.8rem); line-height: 1.1; }
 .said { font-size: 1.15rem; font-weight: 600; overflow-wrap: anywhere; }
 .gain { font-size: 1.3rem; font-weight: 700; font-variant-numeric: tabular-nums; }
@@ -193,7 +262,12 @@ h2:focus { outline: none; }
 
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) {
-  .stamp { animation: none; }
+  /* Gentle fades in place of every move. */
+  *, *::before, *::after { transition: none !important; }
+  .title, .ticket, .asking, .results .panel, .log li, .landed .verdict { animation: appear 0.4s ease-out !important; }
+  .stamp, .stamp *, .fuel-dial { animation: none !important; }
+  .landed .verdict { animation: appear 0.4s ease-out !important; }
+  @keyframes appear { from { opacity: 0; } }
 }
 
 @media (min-width: 900px) {
@@ -203,6 +277,18 @@ h2:focus { outline: none; }
   .results .panel { padding: 1.75rem; }
   /* Padding gives the panels' shadows room inside the scroll area. */
   .flight { inset-inline: calc(6vw - 2.5rem) auto; width: 41rem; padding: 2.5rem; justify-content: center; gap: 1rem; }
-  .flight header { padding: 1rem 1.4rem 1.2rem; }
+  .cockpit { position: static; padding: 1rem 1.4rem 1.2rem; min-height: 0; }
+  .altitude strong { font-size: 1.6rem; }
+  .where { display: inline; }
+  .cockpit .track { display: none; }
+  .gauge-side { position: fixed; left: auto; right: 2.2vw; top: 50%; display: grid; gap: 1.75rem; justify-items: center; }
+  .altimeter-dial { width: clamp(7.5rem, 11vw, 10rem); }
+  .ladder { display: block; position: relative; width: 12px; height: 36vh; margin-right: 4.5rem; border-radius: 6px; background: #232842; box-shadow: 0 0 0 4px #b98537, 0 6px 14px rgb(30 20 50 / 0.4); }
+  .ladder i { position: absolute; left: -9px; width: 30px; height: 6px; margin-bottom: -3px; border-radius: 3px; background: #ff7d55; box-shadow: 0 0 0 2px #fff4dc; z-index: 1; }
+  .ladder span { position: absolute; left: 26px; transform: translateY(50%); padding: 0.1rem 0.5rem; border-radius: 6px; background: rgb(255 250 241 / 0.9); font-size: 0.85rem; white-space: nowrap; }
+  .ladder .passed { background: #f2c14e; font-weight: 700; }
+  .fuel-dial { width: 7.5rem; }
+  .question { gap: 1.4rem; }
+  .mute, .mute.in-flight { position: fixed; top: 1.25rem; right: 2.2vw; background: rgb(255 250 241 / 0.92); box-shadow: 0 3px 10px rgb(30 20 50 / 0.25); }
   .asking.panel { padding: 1.4rem; }
 }

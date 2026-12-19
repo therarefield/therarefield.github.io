@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { CLIMB_MS, ease } from '../sky/scene.ts'
+import { useEffect, useRef, useState } from 'react'
+import { ease } from '../sky/scene.ts'
 
 /** The current time, refreshed every `everyMs`. */
 export function useNow(everyMs: number): number {
@@ -11,22 +11,23 @@ export function useNow(everyMs: number): number {
   return now
 }
 
-/** Counts from one number to another, in step with the balloon. Jumps straight there for reduced motion. */
-export function useCountUp(from: number, to: number, ms = CLIMB_MS): number {
-  const [value, setValue] = useState(from)
+/** A number that glides to each new target, in step with the balloon. */
+export function useGlide(target: number, ms: number): number {
+  const [value, setValue] = useState(target)
+  const shown = useRef(target)
   useEffect(() => {
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      setValue(to)
-      return
-    }
+    const from = shown.current
+    const show = (v: number) => setValue((shown.current = v))
+    if (from === target) return
+    if (!ms || matchMedia('(prefers-reduced-motion: reduce)').matches) return show(target)
     const start = performance.now()
     let frame = requestAnimationFrame(function tick(t) {
       const p = Math.min(1, Math.max(0, (t - start) / ms))
-      setValue(Math.round(from + (to - from) * ease(p)))
+      show(Math.round(from + (target - from) * ease(p)))
       if (p < 1) frame = requestAnimationFrame(tick)
     })
     return () => cancelAnimationFrame(frame)
-  }, [from, to, ms])
+  }, [target, ms])
   return value
 }
 

@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { TIERS, tierClimb } from '../game/tiers.ts'
+import { TIERS, tierClimb, tierFill } from '../game/tiers.ts'
 import { metres } from './format.ts'
 import { TierIcon } from './TierIcon.tsx'
 
@@ -24,7 +24,7 @@ export function HowToPlay({ onClose }: { onClose: () => void }) {
       <ul className="tiers">
         {TIERS.map((t) => (
           <li key={t.id}>
-            <span className="badge" style={{ background: t.colour }}>
+            <span className="badge" style={{ background: tierFill(t) }}>
               <TierIcon tier={t.id} />
             </span>
             <span>

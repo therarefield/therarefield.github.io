@@ -3,20 +3,30 @@ import { drawBalloon, makeBalloon, type BalloonArt } from './balloon.ts'
 import { css, hex } from './colour.ts'
 import { drawAurora, makeAuroraStrip, makeEarth, makeStars, type Earth, type Stars } from './cosmos.ts'
 import { makeLandscape, type Land } from './landscape.ts'
+import { auroraFlood, drawBehind, drawFront, drawRush, dusk, timeRate } from './effects.ts'
 import { balloonLayout, type Layout, type Screen } from './layout.ts'
 import { fade, skyAt } from './palette.ts'
 import type { Reaction } from './panda.ts'
 import { cloudSprite, glowSprite, stampGlow, wispSprite, type CloudTint, type Ctx, type Sprite } from './sprites.ts'
 import { TRAVELLERS } from './travellers.ts'
 
-/** How long the balloon takes to reach a new altitude. */
-export const CLIMB_MS = 1700
+/** Used when the balloon changes altitude outside a reveal, such as on a new day. */
+const DRIFT_MS = 1700
 /** Metres of sky between the bottom and top of the screen. */
 const VIEW_M = 6_000
 const SPACE_HELMET_M = 85_000
 const MAX_SCALE = 2
 
-export interface SkyView { altitude: number; screen: Screen; reaction: Reaction | null }
+export interface SkyView {
+  altitude: number
+  screen: Screen
+  /** Set once a reveal lands; starts its celebration. */
+  reaction: Reaction | null
+  /** The moment before a reveal, with the burner sputtering. */
+  suspense: boolean
+  /** How long the next climb takes. 0 uses a gentle default. */
+  climbMs: number
+}
 
 interface Cloud { sprite: Sprite; altitude: number; x: number; speed: number; scale: number }
 interface CloudLayer { clouds: Cloud[]; depth: number; alpha: number }
@@ -59,13 +69,16 @@ export class SkyScene {
   private balloon: BalloonArt | null = null
   private layout: Layout | null = null
 
-  private view: SkyView = { altitude: 0, screen: 'home', reaction: null }
+  private view: SkyView = { altitude: 0, screen: 'home', reaction: null, suspense: false, climbMs: 0 }
   private altitude = 0
-  private climb: { from: number; to: number; start: number } | null = null
+  private climb: { from: number; to: number; start: number; ms: number } | null = null
   private burn = 0
   private helmet = 0
-  private wobbleStart = -1e9
-  private meteor = { next: 3_000, start: -1e9, seed: 0 }
+  private dip = 0
+  /** Seconds of sky time, which slow motion can stretch. */
+  private clock = 20
+  private party: { kind: Reaction; start: number; clock: number } | null = null
+  private meteor = { next: 23_000, start: -1e9, seed: 0 }
 
   private frame = 0
   private last = 0
@@ -94,18 +107,25 @@ export class SkyScene {
 
   update(view: SkyView): void {
     const old = this.view
-    if (view.altitude === old.altitude && view.screen === old.screen && view.reaction === old.reaction) return
     this.view = view
     const now = performance.now()
+    if (view.reaction && view.reaction !== old.reaction) {
+      this.party = { kind: view.reaction, start: now, clock: this.clock }
+    } else if (!view.reaction && this.calm.matches) {
+      // Otherwise a celebration is left to fade out by itself.
+      this.party = null
+    }
+    const moved = view.altitude !== old.altitude
     if (this.calm.matches) {
       // No camera moves: dissolve from the old picture to the new one.
-      const moved = view.altitude !== old.altitude || view.screen !== old.screen
       this.altitude = view.altitude
       this.climb = null
-      if (moved) this.canvas.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 500, easing: 'ease-out' })
-    } else {
-      if (view.altitude !== old.altitude) this.climb = { from: this.altitude, to: view.altitude, start: now }
-      if (view.reaction === 'turbulence' && old.reaction !== 'turbulence') this.wobbleStart = now
+      if (moved || view.screen !== old.screen) {
+        this.canvas.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 500, easing: 'ease-out' })
+      }
+    } else if (moved || (this.climb && view.climbMs !== old.climbMs)) {
+      // A skip shortens a climb already under way, from wherever it has got to.
+      this.climb = { from: this.altitude, to: view.altitude, start: now, ms: view.climbMs || DRIFT_MS }
     }
     this.wake()
   }
@@ -123,7 +143,7 @@ export class SkyScene {
     const dt = Math.min(100, Math.max(0, now - this.last))
     this.last = now
     this.advance(now, dt)
-    this.draw(now / 1000)
+    this.draw()
     if (this.calm.matches) return
     this.watchSpeed(dt)
     this.frame = requestAnimationFrame(this.tick)
@@ -209,25 +229,34 @@ export class SkyScene {
       this.balloon = makeBalloon(goal.size, this.scale)
     }
 
-    let burning = 0
+    const rate = this.party && !this.calm.matches ? timeRate(this.party.kind, (now - this.party.start) / 1000) : 1
+    this.clock += (dt / 1000) * rate
+
+    let burning = this.view.suspense && !this.calm.matches ? 0.16 + 0.2 * Math.max(0, Math.sin(now / 38)) : 0
+    this.dip = toward(this.dip, +this.view.suspense, 130)
     if (this.climb) {
-      const p = Math.min(1, Math.max(0, (now - this.climb.start) / CLIMB_MS))
+      const p = Math.min(1, Math.max(0, (now - this.climb.start) / this.climb.ms))
       this.altitude = this.climb.from + (this.climb.to - this.climb.from) * ease(p)
-      if (this.climb.to > this.climb.from && p < 0.75) burning = 1
+      if (this.climb.to > this.climb.from && p < 0.8) burning = 1
       if (p >= 1) this.climb = null
     }
     this.burn = toward(this.burn, burning, burning ? 90 : 240)
     this.helmet = toward(this.helmet, +(this.altitude >= SPACE_HELMET_M), 200)
 
-    if (now > this.meteor.next) {
-      this.meteor = { start: now, seed: this.meteor.seed + 1, next: now + 1_800 + ((this.meteor.seed * 733) % 2_600) }
+    const ms = this.clock * 1000
+    if (ms > this.meteor.next) {
+      this.meteor = { start: ms, seed: this.meteor.seed + 1, next: ms + 1_800 + ((this.meteor.seed * 733) % 2_600) }
     }
   }
 
-  private draw(time: number): void {
+  private draw(): void {
     const { ctx, w, h, art, altitude: alt } = this
     if (!art || !this.balloon || !this.layout) return
-    const t = this.calm.matches ? 1 : time
+    const t = this.calm.matches ? 1 : this.clock
+    const party = this.party
+    // Reduced motion gets one still, softly lit moment.
+    const age = party ? (this.calm.matches ? 1 : this.clock - party.clock) : 0
+    const stage = { w, h, x: this.layout.x, y: this.layout.y, size: this.layout.size }
     const { x: bx, y: by, size } = this.layout
     const perMetre = h / VIEW_M
     // World things are placed relative to the middle of the balloon.
@@ -246,6 +275,9 @@ export class SkyScene {
     this.drawStars(t, fade(alt, 42_000, 88_000))
     drawAurora(ctx, this.strips, w, h, (alt - 92_000) * perMetre * 0.1, t, fade(alt, 74_000, 88_000, 99_000, 118_000) * 0.8)
 
+    const dark = dusk(party?.kind ?? null, age)
+    const flood = auroraFlood(party?.kind ?? null, age)
+
     const sunY = by - h * 0.3 + alt * perMetre * 0.045
     const sun = 1 - fade(alt, 38_000, 62_000)
     stampGlow(ctx, this.sun, w * 0.2, sunY, h * 0.75, 0.36 * sun)
@@ -259,7 +291,7 @@ export class SkyScene {
       stampGlow(ctx, this.sun, w * 0.2, sunY, h * 0.16, 0.9 * sun)
     }
 
-    this.drawMeteor(time * 1000, fade(alt, 48_000, 55_000, 88_000, 100_000))
+    this.drawMeteor(t * 1000, fade(alt, 48_000, 55_000, 88_000, 100_000))
     for (const c of art.glowing) this.drawCloud(c, yOf(c.altitude, 0.35), t, 0.9 * fade(alt, 46_000, 60_000, 84_000, 94_000), 'lighter')
     this.drawClouds(art.far, yOf, t)
 
@@ -291,9 +323,30 @@ export class SkyScene {
       ctx.restore()
     }
 
+    if (dark > 0) {
+      ctx.fillStyle = party!.kind === 'aurora' ? `rgb(7 12 44 / ${dark})` : `rgb(26 14 52 / ${dark})`
+      ctx.fillRect(0, 0, w, h)
+      this.drawStars(t, dark)
+      drawAurora(ctx, this.strips, w, h * 1.5, -h * 0.12, t * 2.2, flood)
+      drawAurora(ctx, this.strips, w, h * 1.7, h * 0.2, t * 1.7 + 40, flood * 0.8)
+    }
+    if (party) drawBehind(ctx, party.kind, age, stage)
+
     this.drawShadow(alt)
-    this.drawBalloon(t, bx, by, size)
+    this.drawBalloon(t, bx, by, size, age)
     this.drawClouds(art.near, yOf, t)
+    if (!this.calm.matches) {
+      drawRush(ctx, t, this.speed(), stage, fade(alt, 40_000, 70_000))
+      if (party) drawFront(ctx, party.kind, age, stage)
+    }
+  }
+
+  /** Climb speed from 0 to 1, fastest halfway. */
+  private speed(): number {
+    const { climb } = this
+    if (!climb || climb.to <= climb.from) return 0
+    const p = Math.min(1, Math.max(0, (performance.now() - climb.start) / climb.ms))
+    return Math.sin(p * Math.PI) ** 2 * Math.min(1, 0.25 + (climb.to - climb.from) / 12_000)
   }
 
   private drawShadow(alt: number): void {
@@ -307,14 +360,15 @@ export class SkyScene {
     ctx.fill()
   }
 
-  private drawBalloon(t: number, x: number, y: number, size: number): void {
+  private drawBalloon(t: number, x: number, y: number, size: number, age: number): void {
     const still = this.calm.matches
     const aloft = fade(this.altitude, 0, 800)
-    const since = (performance.now() - this.wobbleStart) / 1000
-    const wobble = since < 2 && !still ? Math.sin(since * 17) * Math.exp(-since * 2.1) : 0
+    const shaken = this.party?.kind === 'turbulence' && !still
+    const wobble = shaken ? Math.sin(age * 17) * Math.exp(-age * 2.1) : 0
+    const rattle = still ? 0 : Math.sin(t * 71) * this.speed() * size * 0.004
     const bob = still ? 0 : Math.sin(t * 1.1) * size * 0.012 * aloft
     const sway = still ? 0 : Math.sin(t * 0.7) * 0.022 * aloft + Math.sin(t * 0.5) * 0.004
-    drawBalloon(this.ctx, this.balloon!, x + wobble * size * 0.05, y + bob + Math.abs(wobble) * size * 0.03, {
+    drawBalloon(this.ctx, this.balloon!, x + wobble * size * 0.05 + rattle, y + bob + this.dip * size * 0.022 + Math.abs(wobble) * size * 0.03, {
       size, tilt: sway + wobble * 0.16, burn: this.burn, night: fade(this.altitude, 40_000, 80_000),
       helmet: this.helmet, reaction: this.climb ? null : this.view.reaction, t,
     })

@@ -7,6 +7,8 @@ export interface Tier {
   name: string
   points: number
   colour: string
+  /** CSS background: the colour, or a gradient where the tier has one. */
+  fill?: string
   meaning: string
 }
 
@@ -16,12 +18,12 @@ export const TIERS: readonly Tier[] = [
   { id: 'kite', name: 'Kite', points: 25, colour: '#f0806a', meaning: 'Still pretty common' },
   { id: 'cloudbreaker', name: 'Cloudbreaker', points: 45, colour: '#6db7e8', meaning: 'Decent pick' },
   { id: 'jetstream', name: 'Jetstream', points: 65, colour: '#2fa8a0', meaning: 'Few people get here' },
-  // Drawn as a green to violet gradient; this is its flat fallback.
-  { id: 'aurora', name: 'Aurora', points: 85, colour: '#62d9a0', meaning: 'Seriously rare' },
+  { id: 'aurora', name: 'Aurora', points: 85, colour: '#62d9a0', fill: 'linear-gradient(120deg, #6fe3a8, #8fd0d8 50%, #bda2f2)', meaning: 'Seriously rare' },
   { id: 'outOfThisWorld', name: 'Out of This World', points: 100, colour: '#f2c14e', meaning: 'The rarest answers' },
 ]
 
 const byId = Object.fromEntries(TIERS.map((t) => [t.id, t])) as Record<TierId, Tier>
 
 export const getTier = (id: TierId): Tier => byId[id]
+export const tierFill = (t: Tier): string => t.fill ?? t.colour
 export const tierClimb = (id: TierId): number => byId[id].points * METRES_PER_POINT
