@@ -1,6 +1,8 @@
 import { answersGiven, rarest, type EndlessRun } from '../game/endless.ts'
 import { altitude } from '../game/scoring.ts'
 import { FlightLog } from './FlightLog.tsx'
+import { FlightPath } from './FlightPath.tsx'
+import { ShareBar } from './ShareBar.tsx'
 import { metres, plural, whereabouts } from './format.ts'
 
 interface Props {
@@ -14,6 +16,7 @@ export function EndlessResults({ run, onAgain, onHangar }: Props) {
   const answers = answersGiven(run.rounds)
   const finds = rarest(run.rounds).slice(0, 5)
   const { before } = run
+  const name = `Endless Sky, ${run.mode === 'survival' ? 'Survival' : 'Free Flight'}`
   const records = [
     height > before.altitude && (before.altitude ? `New best altitude, up from ${metres(before.altitude)}` : 'Your first altitude to beat'),
     answers > before.answers && before.answers > 0 && `Longest run yet, up from ${plural(before.answers, 'answer')}`,
@@ -21,7 +24,7 @@ export function EndlessResults({ run, onAgain, onHangar }: Props) {
   return (
     <main className="page results">
       <div className="panel">
-        <p>Endless Sky, {run.mode === 'survival' ? 'Survival' : 'Free Flight'}</p>
+        <p>{name}</p>
         <h1>{metres(height)}</h1>
         <p className="lead">
           {whereabouts(height)}, after {plural(answers, 'answer')}.
@@ -37,6 +40,15 @@ export function EndlessResults({ run, onAgain, onHangar }: Props) {
             <strong>{plural(before.answers, 'answer')}</strong>
           </p>
         )}
+        {run.rounds.length > 0 && (
+          <>
+            <FlightPath rounds={run.rounds} />
+            <ShareBar
+              title={`${name}, ${plural(answers, 'answer')}`} height={metres(height)} where={whereabouts(height)}
+              rounds={run.rounds} fileName={`rarefied-${run.mode}`}
+            />
+          </>
+        )}
         {finds.length > 0 && (
           <section>
             <h2>Rarest answers this flight</h2>
@@ -46,7 +58,7 @@ export function EndlessResults({ run, onAgain, onHangar }: Props) {
         {run.rounds.length > 0 && (
           <details>
             <summary>All {plural(run.rounds.length, 'prompt')}</summary>
-            <FlightLog rounds={run.rounds} />
+            <FlightLog rounds={run.rounds} reveal />
           </details>
         )}
         <button className="primary" autoFocus onClick={onAgain}>

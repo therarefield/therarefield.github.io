@@ -4,6 +4,8 @@ import { altitude, EDGE_OF_SPACE_M, reachedSpace, totalPoints } from '../game/sc
 import { countdown, longDate, metres, whereabouts } from './format.ts'
 import { useNow } from './hooks.ts'
 import { FlightLog } from './FlightLog.tsx'
+import { FlightPath } from './FlightPath.tsx'
+import { ShareBar } from './ShareBar.tsx'
 
 interface Props {
   run: DailyRun
@@ -12,9 +14,10 @@ interface Props {
   onHome: () => void
   onEndless: () => void
   onHelp: () => void
+  onLogbook: () => void
 }
 
-export function Results({ run, today, streak, onHome, onEndless, onHelp }: Props) {
+export function Results({ run, today, streak, onHome, onEndless, onHelp, onLogbook }: Props) {
   const now = useNow(1000)
   const height = altitude(run.rounds)
   const isNewDay = run.date !== today
@@ -37,7 +40,12 @@ export function Results({ run, today, streak, onHome, onEndless, onHelp }: Props
           </>
         )}
       </p>
-      <FlightLog rounds={run.rounds} />
+      <FlightPath rounds={run.rounds} />
+      <ShareBar
+        title={longDate(run.date)} height={metres(height)} where={whereabouts(height)} rounds={run.rounds} streak={streak}
+        fileName={`rarefied-${run.date}`}
+      />
+      <FlightLog rounds={run.rounds} reveal />
       {isNewDay ? (
         <button className="primary" onClick={onHome}>
           Today's flight is ready
@@ -48,7 +56,7 @@ export function Results({ run, today, streak, onHome, onEndless, onHelp }: Props
         </p>
       )}
       {!isNewDay && (
-        <button className="primary" onClick={onEndless}>
+        <button className="secondary" onClick={onEndless}>
           Keep flying in Endless Sky
         </button>
       )}
@@ -58,6 +66,9 @@ export function Results({ run, today, streak, onHome, onEndless, onHelp }: Props
             Home
           </button>
         )}
+        <button className="plain" onClick={onLogbook}>
+          Logbook
+        </button>
         <button className="plain" onClick={onHelp}>
           How to play
         </button>

@@ -164,7 +164,8 @@ export class SkyScene {
 
   private resize(): void {
     const { clientWidth: w, clientHeight: h } = this.canvas
-    if (!w || !h) return
+    // A tab opened in the background can briefly measure a pixel or so.
+    if (w < 50 || h < 50) return
     this.w = w
     this.h = h
     this.scale = Math.min(this.maxScale, devicePixelRatio || 1)

@@ -15,11 +15,12 @@ import { Hangar } from './Hangar.tsx'
 import { Home } from './Home.tsx'
 import { HowToPlay } from './HowToPlay.tsx'
 import { useNow } from './hooks.ts'
+import { Logbook } from './Logbook.tsx'
 import { MuteButton } from './MuteButton.tsx'
 import { Results } from './Results.tsx'
 import { useReveal } from './useReveal.ts'
 
-type View = { screen: 'home' | 'hangar' } | { screen: 'flight' | 'results'; ticket: Ticket }
+type View = { screen: 'home' | 'hangar' } | { screen: 'logbook'; back: View } | { screen: 'flight' | 'results'; ticket: Ticket }
 
 const still = { reaction: null, suspense: false, climbMs: 0 } as const
 
@@ -53,6 +54,7 @@ export function App() {
   const days = streak(runs, today)
   const showHelp = () => setHelp(true)
   const goHome = () => setView({ screen: 'home' })
+  const goLogbook = () => setView({ screen: 'logbook', back: view })
   const goHangar = () => setView({ screen: 'hangar' })
   const fly = (next: Ticket) => {
     advance(next)
@@ -93,7 +95,7 @@ export function App() {
       screen = (
         <Results
           run={runs[ticket.date]!} today={today} streak={days}
-          onHome={goHome} onEndless={goHangar} onHelp={showHelp}
+          onHome={goHome} onEndless={goHangar} onHelp={showHelp} onLogbook={goLogbook}
         />
       )
     } else {
@@ -103,6 +105,9 @@ export function App() {
   } else if (view.screen === 'hangar') {
     sky = { ...still, altitude: 0, screen: 'results' }
     screen = <Hangar endless={endless} onStart={start} onContinue={(mode) => fly({ mode })} onHome={goHome} />
+  } else if (view.screen === 'logbook') {
+    sky = { ...still, altitude: altitude(runs[today]?.rounds ?? []), screen: 'results' }
+    screen = <Logbook runs={runs} endless={endless} streak={days} onBack={() => setView(view.back)} />
   } else {
     sky = { ...still, altitude: altitude(runs[today]?.rounds ?? []), screen: 'home' }
     screen = (
@@ -111,6 +116,7 @@ export function App() {
         run={runs[today]}
         streak={days}
         onHelp={showHelp}
+        onLogbook={goLogbook}
         onEndless={goHangar}
         onFly={() => fly({ mode: 'daily', date: today })}
         onResults={() => setView({ screen: 'results', ticket: { mode: 'daily', date: today } })}

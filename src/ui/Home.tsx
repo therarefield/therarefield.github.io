@@ -12,9 +12,10 @@ interface Props {
   onResults: () => void
   onEndless: () => void
   onHelp: () => void
+  onLogbook: () => void
 }
 
-export function Home({ today, run, streak, onFly, onResults, onEndless, onHelp }: Props) {
+export function Home({ today, run, streak, onFly, onResults, onEndless, onHelp, onLogbook }: Props) {
   const height = altitude(run?.rounds ?? [])
   const done = run !== undefined && isComplete(run)
   const underWay = !done && run !== undefined && run.rounds.length > 0
@@ -31,7 +32,7 @@ export function Home({ today, run, streak, onFly, onResults, onEndless, onHelp }
           {streak > 0 && <> · Streak: <strong>{plural(streak, 'day')}</strong></>}
         </p>
         <p>
-          {done ? <>You reached <strong>{metres(height)}</strong>. Next flight in{' '}
+          {done ? <>You reached <strong>{metres(height)}</strong>. Next in{' '}
               <span className="clock">{countdown(msToNextDaily(new Date()))}</span>.</>
           : underWay ? `You're at ${metres(height)} with ${run.promptIds.length - run.rounds.length} to go.`
           : '7 prompts, 25 seconds each, one attempt.'}
@@ -44,9 +45,10 @@ export function Home({ today, run, streak, onFly, onResults, onEndless, onHelp }
           </button>
         )}
         <button className={done ? 'primary' : 'secondary'} onClick={onEndless}>Endless Sky</button>
-        <button className="plain" onClick={onHelp}>
-          How to play
-        </button>
+        <div className="links">
+          <button className="plain" onClick={onLogbook}>Logbook</button>
+          <button className="plain" onClick={onHelp}>How to play</button>
+        </div>
       </section>
     </main>
   )
