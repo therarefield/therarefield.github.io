@@ -1,4 +1,4 @@
-import { exactKey, looseKey } from './normalise.ts'
+import { exactKey, looseKey, trimOptional } from './normalise.ts'
 import { CATEGORIES, TIER_IDS, type Prompt, type Release } from './types.ts'
 
 export const MIN_ANSWERS = 20
@@ -44,7 +44,7 @@ export function validatePrompt(prompt: Prompt): string[] {
       }
       if (own.has(exact)) fail(`"${answer.name}" repeats the label "${label}"`)
       own.add(exact)
-      for (const key of new Set([exact, looseKey(label)])) {
+      for (const key of new Set([exact, looseKey(label), looseKey(trimOptional(label, prompt.optional))])) {
         const other = owner.get(key)
         if (other !== undefined && other !== answer.name) {
           fail(`"${label}" points to both "${other}" and "${answer.name}"`)

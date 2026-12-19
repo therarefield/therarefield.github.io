@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { promptById, prompts } from '../data/index.ts'
 import { editDistance, matchAnswer } from './matching.ts'
 import { exactKey, looseKey, normalise } from './normalise.ts'
+import type { Prompt } from './types.ts'
 
 const ask = (id: string, guess: string) => {
   const r = matchAnswer(promptById.get(id)!, guess)
@@ -21,11 +22,16 @@ describe('normalise', () => {
     ['Łódź & Ærø', 'lodz and aero'],
     ['!!!', ''],
     ['The', 'the'],
+    ['C#', 'c sharp'],
+    ['C++', 'c plus plus'],
   ])('%s → %s', (input, output) => expect(normalise(input)).toBe(output))
 
   it('folds simple plurals only', () => {
     expect(looseKey('Cherries')).toBe(looseKey('cherry'))
     expect(looseKey('foxes')).toBe(looseKey('fox'))
+    expect(looseKey('Roses')).toBe(looseKey('rose'))
+    expect(looseKey('buses')).toBe(looseKey('bus'))
+    expect(looseKey('horses')).toBe(looseKey('horse'))
     expect(looseKey('Cyprus')).toBe('cyprus')
     expect(exactKey('hot dog')).toBe(exactKey('hotdog'))
   })
@@ -103,5 +109,21 @@ describe('matchAnswer', () => {
   it('never treats a number as a typo', () => {
     expect(ask('beatles-songs', 'Revolution 7')).toEqual({ kind: 'unknown' })
     expect(ask('best-picture-winners', '13 Years a Slave')).toEqual({ kind: 'unknown' })
+  })
+})
+
+describe('optional words', () => {
+  const rivers: Prompt = {
+    id: 'r', text: 'r', category: 'geography', optional: ['river'],
+    answers: [
+      { name: 'Thames', tier: 'pigeon' }, { name: 'River Cam', tier: 'kite' }, { name: 'Red River', tier: 'kite' },
+    ],
+  }
+  it.each([['River Thames', 'Thames'], ['thames river', 'Thames'], ['Cam', 'River Cam'], ['cam river', 'River Cam'], ['Red', 'Red River']])(
+    'accepts %s as %s', (guess, name) => {
+      expect(matchAnswer(rivers, guess)).toMatchObject({ kind: 'match', answer: { name } })
+    })
+  it('still needs more than the optional word', () => {
+    expect(matchAnswer(rivers, 'river').kind).toBe('unknown')
   })
 })

@@ -1,4 +1,4 @@
-import { exactKey, looseKey } from './normalise.ts'
+import { exactKey, looseKey, trimOptional } from './normalise.ts'
 import type { Answer, Prompt } from './types.ts'
 
 export type MatchResult =
@@ -26,6 +26,9 @@ function indexOf(prompt: Prompt): Index {
     for (const label of [answer.name, ...(answer.aliases ?? [])]) {
       index.exact.set(exactKey(label), answer)
       index.loose.set(looseKey(label), answer)
+      const trimmed = trimOptional(label, prompt.optional)
+      if (!index.exact.has(exactKey(trimmed))) index.exact.set(exactKey(trimmed), answer)
+      if (!index.loose.has(looseKey(trimmed))) index.loose.set(looseKey(trimmed), answer)
     }
   }
   for (const [guess, names] of Object.entries(prompt.shared ?? {})) {
@@ -62,7 +65,15 @@ const askable = (length: number): number => (length < 5 ? 0 : Math.floor(length 
 
 const digits = (s: string): string => s.replace(/\D/g, '')
 
-export function matchAnswer(prompt: Prompt, guess: string): MatchResult {
+export function matchAnswer(prompt: Prompt, text: string): MatchResult {
+  const full = matchText(prompt, text)
+  const guess = trimOptional(text, prompt.optional)
+  if (guess === text || (full.kind === 'match' && full.how !== 'typo')) return full
+  const trimmed = matchText(prompt, guess)
+  return trimmed.kind === 'unknown' ? full : trimmed
+}
+
+function matchText(prompt: Prompt, guess: string): MatchResult {
   const exact = exactKey(guess)
   if (!exact) return { kind: 'unknown' }
   const index = indexOf(prompt)

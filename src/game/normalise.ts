@@ -11,6 +11,9 @@ export function normalise(text: string): string {
     .replace(/\p{M}/gu, '')
     .replace(/[øæœßłđðþıə]/g, (c) => LETTERS[c]!)
     .replace(/&/g, ' and ')
+    // "C#" and "C++" are not "C".
+    .replace(/(?<=[a-z])#/g, ' sharp ')
+    .replace(/\+/g, ' plus ')
     // Apostrophes and dots join ("pa'anga", "U.S."), everything else separates.
     .replace(/['’‘ʻʼ`´.]/g, '')
     .replace(/[^\p{L}\p{N}]+/gu, ' ')
@@ -25,7 +28,8 @@ export function normalise(text: string): string {
 function singular(word: string): string {
   if (word.length < 4) return word
   if (/ies$/.test(word) && word.length > 4) return word.slice(0, -3) + 'y'
-  if (/(s|x|z|ch|sh)es$/.test(word)) return word.slice(0, -2)
+  // "Roses" and "buses" look alike, so "rose" loses its "e" as well.
+  if (/(s|x|z|ch|sh)es?$/.test(word)) return word.replace(/es?$/, '')
   if (/[^sui]s$/.test(word)) return word.slice(0, -1)
   return word
 }
@@ -35,3 +39,13 @@ export const exactKey = (text: string): string => normalise(text).replaceAll(' '
 
 export const looseKey = (text: string): string =>
   normalise(text).split(' ').map(singular).join('')
+
+/** The text without any optional words at its ends, as long as something is left. */
+export function trimOptional(text: string, optional: readonly string[] = []): string {
+  if (!optional.length) return text
+  const words = normalise(text).split(' ')
+  const extra = new Set(optional.flatMap((w) => [w, singular(w), `${w}s`]))
+  while (words.length > 1 && extra.has(words.at(-1)!)) words.pop()
+  while (words.length > 1 && (extra.has(words[0]!) || words[0] === 'of')) words.shift()
+  return words.join(' ')
+}

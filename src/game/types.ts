@@ -39,6 +39,8 @@ export interface Prompt {
    * answer names. The player is asked which one they meant.
    */
   shared?: Record<string, string[]>
+  /** Words that may be left out or added at either end: "Thames", "River Thames". */
+  optional?: string[]
 }
 
 /** A batch of prompts that joins the daily pool on a UTC date. */
