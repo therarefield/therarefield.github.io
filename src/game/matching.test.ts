@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { promptById, prompts } from '../data/index.ts'
+import { promptById, prompts } from '../data/all.ts'
 import { editDistance, matchAnswer } from './matching.ts'
 import { exactKey, looseKey, normalise } from './normalise.ts'
 import type { Prompt } from './types.ts'

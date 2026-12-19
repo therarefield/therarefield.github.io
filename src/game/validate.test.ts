@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { prompts, releases } from '../data/index.ts'
+import { prompts, releases } from '../data/all.ts'
 import type { Prompt } from './types.ts'
 import { validateAll, validatePrompt } from './validate.ts'
 

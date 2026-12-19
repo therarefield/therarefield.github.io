@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { setWind } from '../audio/sound.ts'
+import { loadPrompts, promptsReady } from '../data/index.ts'
 import { utcDate } from '../game/daily.ts'
 import { isComplete, streak } from '../game/dailyRun.ts'
 import type { EndlessMode } from '../game/endless.ts'
@@ -15,6 +16,7 @@ import { Hangar } from './Hangar.tsx'
 import { Home } from './Home.tsx'
 import { HowToPlay } from './HowToPlay.tsx'
 import { useNow } from './hooks.ts'
+import { Loading } from './Loading.tsx'
 import { Logbook } from './Logbook.tsx'
 import { MuteButton } from './MuteButton.tsx'
 import { Results } from './Results.tsx'
@@ -29,6 +31,10 @@ export function App() {
   const endless = endlessStore.use()
   const today = utcDate(new Date(useNow(1000)))
   const [help, setHelp] = useState(false)
+  const [loaded, setLoaded] = useState<boolean | 'failed'>(promptsReady)
+  useEffect(() => {
+    loadPrompts().then(() => setLoaded(true), () => setLoaded('failed'))
+  }, [])
   const [view, setView] = useState<View>(() => {
     const daily: Ticket = { mode: 'daily', date: today }
     const run = runs[today]
@@ -41,24 +47,42 @@ export function App() {
     if (run && isComplete(run)) return { screen: 'results', ticket: daily }
     return { screen: 'home' }
   })
+  const moved = useRef(false)
   // Screens can be scrolled; the next one starts at its top.
   useEffect(() => {
     // Braces matter: newer browsers return a promise here, which React would take for a cleanup.
     void scrollTo(0, 0)
+    if (!moved.current) {
+      moved.current = true
+      return
+    }
+    // Keyboard and screen reader users start from the new screen's heading, unless it has a better place.
+    if (document.activeElement && document.activeElement !== document.body) return
+    const heading = document.querySelector<HTMLElement>('main h1')
+    if (heading) heading.tabIndex = -1
+    heading?.focus({ preventScroll: true })
   }, [view])
 
   // A flight keeps its own date, so one started before midnight can be finished.
   const ticket = 'ticket' in view ? view.ticket : undefined
   const run = useMemo(() => ticket && findJourney(ticket, runs, endless), [ticket, runs, endless])
-  const reveal = useReveal(view.screen === 'flight' ? run : undefined)
+  const reveal = useReveal(view.screen === 'flight' && loaded === true ? run : undefined)
   const days = streak(runs, today)
   const showHelp = () => setHelp(true)
   const goHome = () => setView({ screen: 'home' })
   const goLogbook = () => setView({ screen: 'logbook', back: view })
   const goHangar = () => setView({ screen: 'hangar' })
+  const [waiting, setWaiting] = useState(false)
   const fly = (next: Ticket) => {
-    advance(next)
-    setView({ screen: 'flight', ticket: next })
+    const go = () => {
+      advance(next)
+      setView({ screen: 'flight', ticket: next })
+      setWaiting(false)
+    }
+    if (loaded === true) return go()
+    // The fuel starts burning only once the prompt can be shown.
+    setWaiting(true)
+    loadPrompts().then(go, () => {})
   }
   const start = (mode: EndlessMode, timed: boolean) => {
     takeOff(mode, timed)
@@ -67,7 +91,10 @@ export function App() {
 
   let sky: SkyView
   let screen
-  if (run && view.screen === 'flight') {
+  if (loaded !== true && (waiting || (view.screen !== 'home' && view.screen !== 'logbook'))) {
+    sky = { ...still, altitude: altitude(run?.rounds ?? []), screen: 'results' }
+    screen = <Loading failed={loaded === 'failed'} />
+  } else if (run && view.screen === 'flight') {
     const last = run.rounds.at(-1)
     // The sky and instruments learn the result only when the suspense is over.
     const shown = reveal.stage === 'suspense' ? run.rounds.slice(0, -1) : run.rounds

@@ -1,4 +1,4 @@
-import { promptById, prompts, releases } from '../data/index.ts'
+import { promptData } from '../data/index.ts'
 import { dailyPromptIds } from '../game/daily.ts'
 import { applyStep, isComplete, newDailyRun, nextRound } from '../game/dailyRun.ts'
 import {
@@ -42,12 +42,14 @@ function saveEndless(run: EndlessRun, flown: boolean): void {
 
 /** Starts a new Endless run, replacing the last one of that mode. */
 export function takeOff(mode: EndlessMode, timed: boolean): void {
+  const { prompts } = promptData()
   const best = endlessStore.get().log.best[mode]
   saveEndless(nextEndless(newEndlessRun(crypto.randomUUID?.() ?? `${Date.now()}`, mode, timed, best), prompts, Date.now()), false)
 }
 
 /** Opens the next prompt; for the daily, also takes off. */
 export function advance(ticket: Ticket): void {
+  const { prompts, releases } = promptData()
   if (ticket.mode === 'daily') {
     const { date } = ticket
     saveRun(nextRound(getRuns()[date] ?? newDailyRun(date, dailyPromptIds(date, prompts, releases)), Date.now()))
@@ -61,7 +63,7 @@ type Move = (round: ActiveRound, prompt: Prompt, now: number, used?: ReadonlySet
 
 function play(ticket: Ticket, move: Move): void {
   const run = ticket.mode === 'daily' ? getRuns()[ticket.date] : endlessStore.get().runs[ticket.mode]
-  const prompt = run?.current && promptById.get(run.current.promptId)
+  const prompt = run?.current && promptData().promptById.get(run.current.promptId)
   if (!run?.current || !prompt) return
   if ('mode' in run) {
     const step = move(run.current, prompt, Date.now(), usedAnswers(run.rounds, prompt.id))

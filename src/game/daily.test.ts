@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { prompts, releases } from '../data/index.ts'
+import { prompts, releases } from '../data/all.ts'
 import { dailyPromptIds, msToNextDaily, utcDate } from './daily.ts'
 import { CATEGORIES, type Prompt, type Release } from './types.ts'
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { promptById } from '../data/index.ts'
+import { promptById } from '../data/all.ts'
 import { applyStep, DAILY_ROUND_MS, isComplete, newDailyRun, nextRound, streak, type DailyRun } from './dailyRun.ts'
 import { confirmRound, CONFIRM_GRACE_MS, expireRound, guessRound, openRound, timeLeft, type ActiveRound, type Step } from './round.ts'
 

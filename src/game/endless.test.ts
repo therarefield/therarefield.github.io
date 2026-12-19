@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { prompts } from '../data/index.ts'
+import { prompts } from '../data/all.ts'
 import {
   applyEndless, balloonsLeft, emptyLogbook, landRun, logRound, newEndlessRun, nextEndless, survivalRoundMs,
   usedAnswers, type EndlessRun,

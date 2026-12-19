@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react'
-import { promptById } from '../data/index.ts'
+import { promptData } from '../data/index.ts'
 import { rarestAnswers } from '../game/suggest.ts'
 import { getTier, tierFill } from '../game/tiers.ts'
 import type { RoundResult } from '../game/types.ts'
@@ -16,7 +16,7 @@ export function FlightLog({ rounds, reveal }: Props) {
     <ol className="log">
       {rounds.map((r, i) => {
         const tier = r.kind === 'answered' ? getTier(r.tier) : null
-        const prompt = promptById.get(r.promptId)
+        const prompt = promptData().promptById.get(r.promptId)
         return (
           <li key={i} style={{ '--i': Math.min(i, 10) } as CSSProperties}>
             <span className="badge" style={{ background: tier ? tierFill(tier) : undefined }}>

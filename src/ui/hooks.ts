@@ -43,6 +43,8 @@ export function useVisibleArea(): void {
     const update = () => {
       root.setProperty('--view-height', `${view.height}px`)
       root.setProperty('--view-top', `${view.offsetTop}px`)
+      // A phone on its side with the keyboard up has room for the prompt and little else.
+      document.documentElement.toggleAttribute('data-cramped', view.height < 260)
     }
     update()
     view.addEventListener('resize', update)
@@ -52,6 +54,7 @@ export function useVisibleArea(): void {
       view.removeEventListener('scroll', update)
       root.removeProperty('--view-height')
       root.removeProperty('--view-top')
+      document.documentElement.removeAttribute('data-cramped')
     }
   }, [])
 }

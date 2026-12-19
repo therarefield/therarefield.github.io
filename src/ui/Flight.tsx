@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { play } from '../audio/sound.ts'
-import { promptById } from '../data/index.ts'
+import { promptData } from '../data/index.ts'
 import { balloonsLeft, MAX_BALLOONS } from '../game/endless.ts'
 import type { ActiveRound } from '../game/round.ts'
 import { getTier, tierClimb, tierFill } from '../game/tiers.ts'
@@ -69,7 +69,7 @@ function Land({ onLand }: { onLand: () => void }) {
 }
 
 function Asking({ ticket, round }: { ticket: Ticket; round: ActiveRound }) {
-  const prompt = promptById.get(round.promptId)!
+  const prompt = promptData().promptById.get(round.promptId)!
   const [text, setText] = useState('')
   const input = useRef<HTMLInputElement>(null)
   const { confirming, rejected, repeated } = round
@@ -142,7 +142,7 @@ function Asking({ ticket, round }: { ticket: Ticket; round: ActiveRound }) {
 function Reveal({ run, reveal, onFinish }: { run: Journey; reveal: RevealState; onFinish: () => void }) {
   const { stage, skip } = reveal
   const result = run.rounds.at(-1)!
-  const prompt = promptById.get(result.promptId)!
+  const prompt = promptData().promptById.get(result.promptId)!
   const last = run.over
   const landed = stage === 'landed'
   const tier = result.kind === 'answered' ? getTier(result.tier) : null

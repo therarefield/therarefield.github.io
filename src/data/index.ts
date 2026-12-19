@@ -1,8 +1,16 @@
-import type { Prompt, Release } from '../game/types.ts'
-import releaseData from './releases.json'
+type Data = typeof import('./all.ts')
 
-const files = import.meta.glob<Prompt[]>('./prompts/*.json', { eager: true, import: 'default' })
+let data: Data | undefined
+let loading: Promise<void> | undefined
 
-export const prompts: Prompt[] = Object.values(files).flat()
-export const releases: Release[] = releaseData
-export const promptById: ReadonlyMap<string, Prompt> = new Map(prompts.map((p) => [p.id, p]))
+/** The prompts are most of the download, so they arrive after the first screen is up. */
+export const loadPrompts = (): Promise<void> =>
+  (loading ??= import('./all.ts').then((all) => void (data = all)))
+
+export const promptsReady = (): boolean => data !== undefined
+
+/** Only for screens that wait for the prompts first; see App. */
+export function promptData(): Data {
+  if (!data) throw new Error('Prompts are not loaded yet')
+  return data
+}
