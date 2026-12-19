@@ -2,13 +2,14 @@ import { seededRng } from '../game/rng.ts'
 import { drawBalloon, makeBalloon, type BalloonArt } from './balloon.ts'
 import { css, hex } from './colour.ts'
 import { drawAurora, makeAuroraStrip, makeEarth, makeStars, type Earth, type Stars } from './cosmos.ts'
+import { DeepSky } from './deep.ts'
 import { makeLandscape, type Land } from './landscape.ts'
 import { auroraFlood, drawBehind, drawFront, drawRush, dusk, timeRate } from './effects.ts'
 import { balloonLayout, type Layout, type Screen } from './layout.ts'
 import { fade, skyAt } from './palette.ts'
 import type { Reaction } from './panda.ts'
 import { cloudSprite, glowSprite, stampGlow, wispSprite, type CloudTint, type Ctx, type Sprite } from './sprites.ts'
-import { TRAVELLERS } from './travellers.ts'
+import { spaceTravellers, TRAVELLERS } from './travellers.ts'
 
 /** Used when the balloon changes altitude outside a reveal, such as on a new day. */
 const DRIFT_MS = 1700
@@ -39,6 +40,7 @@ interface Art {
   near: CloudLayer
   sea: { sprite: Sprite; x: number; row: number }[]
   glowing: Cloud[]
+  deep: DeepSky
 }
 
 const DAY: CloudTint = { light: hex('#fffdf6'), base: hex('#fbe9dc'), shade: hex('#cdbcd2') }
@@ -143,6 +145,7 @@ export class SkyScene {
     const dt = Math.min(100, Math.max(0, now - this.last))
     this.last = now
     this.advance(now, dt)
+    if (!this.climb && !this.view.suspense) this.art?.deep.prepare(this.altitude)
     this.draw()
     if (this.calm.matches) return
     this.watchSpeed(dt)
@@ -210,6 +213,7 @@ export class SkyScene {
       land: makeLandscape(w, h, scale),
       stars: makeStars(w, h, scale),
       earth: makeEarth(w, h, scale),
+      deep: new DeepSky(w, h, scale),
       far, mid: layer(0.8, 0.95, 1_500, 0.9), near: layer(1.5, 0.42, 3_400, 1.9, mist), sea,
       glowing: Array.from({ length: 12 }, (_, i) => ({
         sprite: glowing[i % 3]!, altitude: 56_000 + i * 2_700, x: rng() * 1.2 - 0.1, speed: 0.0015 + rng() * 0.002, scale: 0.8 + rng() * 0.5,
@@ -291,14 +295,17 @@ export class SkyScene {
       stampGlow(ctx, this.sun, w * 0.2, sunY, h * 0.16, 0.9 * sun)
     }
 
+    art.deep.draw(ctx, alt, eye, t)
     this.drawMeteor(t * 1000, fade(alt, 48_000, 55_000, 88_000, 100_000))
     for (const c of art.glowing) this.drawCloud(c, yOf(c.altitude, 0.35), t, 0.9 * fade(alt, 46_000, 60_000, 84_000, 94_000), 'lighter')
     this.drawClouds(art.far, yOf, t)
 
     const earth = fade(alt, 58_000, 100_000)
-    if (earth > 0) {
+    // Earth drops out of sight on the way to the Moon.
+    const sunk = fade(alt, 108_000, 158_000)
+    if (earth > 0 && sunk < 1) {
       ctx.globalAlpha = fade(alt, 58_000, 72_000)
-      ctx.drawImage(art.earth.sprite.image, 0, h * (1.02 - 0.22 * earth) - art.earth.rise, w, art.earth.sprite.h)
+      ctx.drawImage(art.earth.sprite.image, 0, h * (1.02 - 0.22 * earth + 0.4 * sunk) - art.earth.rise, w, art.earth.sprite.h)
       ctx.globalAlpha = 1
     }
     this.drawCloudSea(t)
@@ -313,7 +320,7 @@ export class SkyScene {
       }
     }
     this.drawClouds(art.mid, yOf, t)
-    for (const o of TRAVELLERS) {
+    for (const o of alt < 95_000 ? TRAVELLERS : spaceTravellers(alt)) {
       const y = yOf(o.altitude, 0.9)
       if (y < -140 || y > h + 140) continue
       ctx.save()

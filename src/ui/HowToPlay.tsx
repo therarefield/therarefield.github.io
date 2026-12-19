@@ -18,8 +18,7 @@ export function HowToPlay({ onClose }: { onClose: () => void }) {
       {/* Takes focus on opening; otherwise the button would, scrolling past the text. */}
       <h2 id="how-title" tabIndex={-1} ref={title}>How to play</h2>
       <p>
-        You get 7 prompts and 25 seconds for each. Type any answer that fits. The less obvious it is, the higher
-        your balloon climbs.
+        Type any answer that fits the prompt. The less obvious it is, the higher your balloon climbs.
       </p>
       <ul className="tiers">
         {TIERS.map((t) => (
@@ -38,11 +37,20 @@ export function HowToPlay({ onClose }: { onClose: () => void }) {
       </ul>
       <p>
         A wrong answer gets one more try. Miss again or run out of fuel and you hit <strong>Turbulence</strong>: no
-        climb. Space begins at 100,000 m, so reaching it takes a near-perfect flight.
+        climb. Small typos are fine.
       </p>
-      <p>Small typos are fine. Everyone gets the same prompts each day, and new ones arrive at midnight UTC.</p>
+      <p>
+        <strong>Daily Ascent</strong> is 7 prompts with 25 seconds each, the same for everyone, and you get one attempt.
+        Space begins at 100,000 m, so reaching it takes a near-perfect flight. New prompts arrive at midnight UTC.
+      </p>
+      <p>
+        <strong>Endless Sky</strong> goes as far as you can. In Survival, Turbulence bursts one of your 3 balloons,
+        Aurora or better mends one, and fuel gets shorter as you go. Free Flight has no balloons to lose: land when
+        you like. When prompts come round again, you need a new answer.
+      </p>
       <p className="note">
-        Rarity is our own estimate of how often people would say each answer. It isn't measured from other players.
+        Rarity is our own estimate of how often people would say each answer. It isn't measured from other players. Past
+        the edge of space, distances are storybook ones too.
       </p>
       <button className="primary" onClick={() => dialog.current?.close()}>
         Got it

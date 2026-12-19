@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { play } from '../audio/sound.ts'
-import type { DailyRun } from '../game/dailyRun.ts'
 import { HURRY_MS, timelineFor, type Stage } from '../game/reveal.ts'
 import type { RoundResult } from '../game/types.ts'
+import type { Journey } from '../state/journey.ts'
 
 export interface Reveal {
   /** Null while a prompt is open. */
@@ -15,9 +15,9 @@ const announce = (result: RoundResult) =>
   play((s) => (result.kind === 'answered' ? s.chime(result.tier) : s.turbulence()))
 
 /** Runs the clock that the card, camera, altimeter and sound all follow. */
-export function useReveal(run: DailyRun | undefined): Reveal {
+export function useReveal(run: Journey | undefined): Reveal {
   const result = run && !run.current ? run.rounds.at(-1) : undefined
-  const key = result ? `${run!.date}:${run!.rounds.length}` : null
+  const key = result ? `${run!.ticket.mode}:${run!.id}:${run!.rounds.length}` : null
   const [state, setState] = useState<{ key: string | null; stage: Stage; hurried: boolean }>({
     key: null, stage: 'landed', hurried: false,
   })

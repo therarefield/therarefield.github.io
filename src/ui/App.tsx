@@ -1,13 +1,17 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { setWind } from '../audio/sound.ts'
 import { utcDate } from '../game/daily.ts'
 import { isComplete, streak } from '../game/dailyRun.ts'
+import type { EndlessMode } from '../game/endless.ts'
 import { altitude } from '../game/scoring.ts'
 import type { SkyView } from '../sky/scene.ts'
 import { Sky } from '../sky/Sky.tsx'
-import { advance } from '../state/dailyActions.ts'
 import { useDailyRuns } from '../state/dailyStore.ts'
+import { endlessStore } from '../state/endlessStore.ts'
+import { advance, findJourney, takeOff, type Ticket } from '../state/journey.ts'
+import { EndlessResults } from './EndlessResults.tsx'
 import { Flight } from './Flight.tsx'
+import { Hangar } from './Hangar.tsx'
 import { Home } from './Home.tsx'
 import { HowToPlay } from './HowToPlay.tsx'
 import { useNow } from './hooks.ts'
@@ -15,65 +19,101 @@ import { MuteButton } from './MuteButton.tsx'
 import { Results } from './Results.tsx'
 import { useReveal } from './useReveal.ts'
 
-type View = { screen: 'home' } | { screen: 'flight' | 'results'; date: string }
+type View = { screen: 'home' | 'hangar' } | { screen: 'flight' | 'results'; ticket: Ticket }
+
+const still = { reaction: null, suspense: false, climbMs: 0 } as const
 
 export function App() {
   const runs = useDailyRuns()
+  const endless = endlessStore.use()
   const today = utcDate(new Date(useNow(1000)))
   const [help, setHelp] = useState(false)
   const [view, setView] = useState<View>(() => {
+    const daily: Ticket = { mode: 'daily', date: today }
     const run = runs[today]
-    if (run && isComplete(run)) return { screen: 'results', date: today }
-    // The timer kept running through the refresh, so go straight back in.
-    if (run?.current) return { screen: 'flight', date: today }
+    // A timer keeps running through a refresh, so go straight back in.
+    if (run?.current) return { screen: 'flight', ticket: daily }
+    for (const mode of ['survival', 'free'] as const) {
+      const current = endless.runs[mode]?.current
+      if (current && current.durationMs !== null && current.deadline > Date.now()) return { screen: 'flight', ticket: { mode } }
+    }
+    if (run && isComplete(run)) return { screen: 'results', ticket: daily }
     return { screen: 'home' }
   })
+  // Screens can be scrolled; the next one starts at its top.
+  useEffect(() => {
+    // Braces matter: newer browsers return a promise here, which React would take for a cleanup.
+    void scrollTo(0, 0)
+  }, [view])
 
   // A flight keeps its own date, so one started before midnight can be finished.
-  const run = view.screen === 'home' ? undefined : runs[view.date]
-  const todaysRun = runs[today]
+  const ticket = 'ticket' in view ? view.ticket : undefined
+  const run = useMemo(() => ticket && findJourney(ticket, runs, endless), [ticket, runs, endless])
   const reveal = useReveal(view.screen === 'flight' ? run : undefined)
   const days = streak(runs, today)
   const showHelp = () => setHelp(true)
+  const goHome = () => setView({ screen: 'home' })
+  const goHangar = () => setView({ screen: 'hangar' })
+  const fly = (next: Ticket) => {
+    advance(next)
+    setView({ screen: 'flight', ticket: next })
+  }
+  const start = (mode: EndlessMode, timed: boolean) => {
+    takeOff(mode, timed)
+    setView({ screen: 'flight', ticket: { mode } })
+  }
 
   let sky: SkyView
   let screen
   if (run && view.screen === 'flight') {
     const last = run.rounds.at(-1)
-    const tier = last?.kind === 'answered' ? last.tier : 'turbulence'
-    // The sky learns the new altitude only when the suspense is over.
-    const height = altitude(reveal.stage === 'suspense' ? run.rounds.slice(0, -1) : run.rounds)
+    // The sky and instruments learn the result only when the suspense is over.
+    const shown = reveal.stage === 'suspense' ? run.rounds.slice(0, -1) : run.rounds
+    const height = altitude(shown)
     sky = {
       altitude: height,
       screen: 'flight',
-      reaction: reveal.stage === 'landed' ? tier : null,
+      reaction: reveal.stage === 'landed' ? (last?.kind === 'answered' ? last.tier : 'turbulence') : null,
       suspense: reveal.stage === 'suspense',
       climbMs: reveal.climbMs,
     }
     screen = (
       <Flight
         run={run}
+        shown={shown}
         height={height}
         reveal={reveal}
-        onFinish={() => setView({ screen: 'results', date: run.date })}
+        onFinish={() => setView({ screen: 'results', ticket: run.ticket })}
       />
     )
+  } else if (run && view.screen === 'results') {
+    sky = { ...still, altitude: altitude(run.rounds), screen: 'results' }
+    const { ticket } = run
+    if (ticket.mode === 'daily') {
+      screen = (
+        <Results
+          run={runs[ticket.date]!} today={today} streak={days}
+          onHome={goHome} onEndless={goHangar} onHelp={showHelp}
+        />
+      )
+    } else {
+      const flown = endless.runs[ticket.mode]!
+      screen = <EndlessResults run={flown} onAgain={() => start(flown.mode, flown.timed)} onHangar={goHangar} />
+    }
+  } else if (view.screen === 'hangar') {
+    sky = { ...still, altitude: 0, screen: 'results' }
+    screen = <Hangar endless={endless} onStart={start} onContinue={(mode) => fly({ mode })} onHome={goHome} />
   } else {
-    const landed = run ?? (todaysRun && isComplete(todaysRun) ? todaysRun : undefined)
-    const shown = landed ?? todaysRun
-    sky = { altitude: altitude(shown?.rounds ?? []), screen: landed ? 'results' : 'home', reaction: null, suspense: false, climbMs: 0 }
-    screen = landed ? (
-      <Results run={landed} today={today} streak={days} onHome={() => setView({ screen: 'home' })} onHelp={showHelp} />
-    ) : (
+    sky = { ...still, altitude: altitude(runs[today]?.rounds ?? []), screen: 'home' }
+    screen = (
       <Home
         today={today}
-        run={todaysRun}
+        run={runs[today]}
         streak={days}
         onHelp={showHelp}
-        onFly={() => {
-          advance(today)
-          setView({ screen: 'flight', date: today })
-        }}
+        onEndless={goHangar}
+        onFly={() => fly({ mode: 'daily', date: today })}
+        onResults={() => setView({ screen: 'results', ticket: { mode: 'daily', date: today } })}
       />
     )
   }

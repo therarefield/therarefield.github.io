@@ -1,5 +1,6 @@
 import { glowSprite, stampGlow, type Ctx } from './sprites.ts'
 import { hex } from './colour.ts'
+import { seededRng } from '../game/rng.ts'
 
 /** Something met on the way up. Drawn around its own origin. */
 export interface Traveller {
@@ -197,3 +198,153 @@ export const TRAVELLERS: readonly Traveller[] = [
   { altitude: 101_000, x: 0.15, speed: 0.006, scale: 0.9, draw: satellite },
   { altitude: 106_500, x: 0.8, speed: -0.005, scale: 0.65, draw: satellite },
 ]
+
+const rocks = (seed: number): Traveller['draw'] => (ctx, t, s) => {
+  const rng = seededRng(`rocks${seed}`)
+  ctx.scale(s, s)
+  for (let i = 0; i < 5; i++) {
+    const [x, y, r] = [(rng() - 0.5) * 130, (rng() - 0.5) * 70, 5 + rng() ** 2 * 20]
+    ctx.save()
+    ctx.translate(x, y + Math.sin(t * 0.5 + i) * 3)
+    ctx.rotate(t * (rng() - 0.5) * 0.5 + i)
+    const g = ctx.createLinearGradient(-r, -r, r, r)
+    g.addColorStop(0, '#d9bfa4')
+    g.addColorStop(0.5, '#8c7078')
+    g.addColorStop(1, '#3c3350')
+    ctx.fillStyle = g
+    ctx.beginPath()
+    for (let k = 0; k < 8; k++) {
+      const a = (k / 8) * Math.PI * 2
+      const d = r * (0.75 + rng() * 0.35)
+      ctx.lineTo(Math.cos(a) * d, Math.sin(a) * d * 0.82)
+    }
+    ctx.closePath()
+    ctx.fill()
+    ctx.fillStyle = 'rgb(50 38 66 / 0.45)'
+    ctx.beginPath()
+    ctx.ellipse(r * 0.2, -r * 0.1, r * 0.22, r * 0.16, 0.4, 0, 7)
+    ctx.fill()
+    ctx.restore()
+  }
+}
+
+const comet: Traveller['draw'] = (ctx, t, s) => {
+  ctx.scale(s, s)
+  ctx.rotate(-0.28)
+  ctx.globalCompositeOperation = 'lighter'
+  for (const [long, wide, colour] of [[300, 26, '120 200 255'], [210, 13, '255 236 190']] as const) {
+    const g = ctx.createLinearGradient(0, 0, -long, 0)
+    g.addColorStop(0, `rgb(${colour} / 0.6)`)
+    g.addColorStop(1, `rgb(${colour} / 0)`)
+    ctx.fillStyle = g
+    ctx.beginPath()
+    ctx.moveTo(4, -5)
+    ctx.quadraticCurveTo(-long * 0.5, -wide * 0.5, -long, -wide + Math.sin(t * 2) * 5)
+    ctx.lineTo(-long, wide * 0.5)
+    ctx.quadraticCurveTo(-long * 0.5, wide * 0.4, 4, 5)
+    ctx.fill()
+  }
+  stampGlow(ctx, sunGlint, 0, 0, 40, 0.9)
+  ctx.fillStyle = '#fffdf2'
+  ctx.beginPath()
+  ctx.arc(0, 0, 6, 0, 7)
+  ctx.fill()
+}
+
+/** Somebody threw it very hard. */
+const paperPlane: Traveller['draw'] = (ctx, t, s) => {
+  ctx.scale(s, s)
+  ctx.rotate(-0.15 + Math.sin(t * 0.8) * 0.12)
+  for (const [colour, ...points] of [
+    ['#fff6e4', 34, 0, -26, -20, -14, -2], ['#cdbfd0', 34, 0, -14, -2, -18, 13], ['#f0dfc6', 34, 0, -18, 13, -30, 5],
+  ] as [string, ...number[]][]) {
+    ctx.fillStyle = colour
+    ctx.beginPath()
+    for (let i = 0; i < points.length; i += 2) ctx.lineTo(points[i]!, points[i + 1]!)
+    ctx.fill()
+  }
+}
+
+/** A pigeon who took the rules as a challenge. */
+const astroPigeon: Traveller['draw'] = (ctx, t, s) => {
+  ctx.scale(s, s)
+  ctx.rotate(Math.sin(t * 0.6) * 0.2)
+  const wing = Math.sin(t * 2.2) * 9
+  ctx.fillStyle = '#7f7a8c'
+  ctx.beginPath()
+  ctx.moveTo(-18, 2)
+  ctx.lineTo(-40, -4)
+  ctx.lineTo(-38, 8)
+  ctx.fill()
+  ctx.fillStyle = '#a9a3b3'
+  ctx.beginPath()
+  ctx.ellipse(-2, 4, 23, 13, -0.12, 0, 7)
+  ctx.fill()
+  ctx.fillStyle = '#5f9a8c'
+  ctx.beginPath()
+  ctx.ellipse(17, -5, 9, 11, 0.4, 0, 7)
+  ctx.fill()
+  ctx.fillStyle = '#a9a3b3'
+  ctx.beginPath()
+  ctx.arc(22, -14, 9, 0, 7)
+  ctx.fill()
+  ctx.fillStyle = '#f2a65a'
+  ctx.beginPath()
+  ctx.moveTo(30, -16)
+  ctx.lineTo(37, -12)
+  ctx.lineTo(29, -10)
+  ctx.fill()
+  ctx.fillStyle = '#2c2a35'
+  ctx.beginPath()
+  ctx.arc(25, -16, 2, 0, 7)
+  ctx.fill()
+  ctx.fillStyle = '#8b8598'
+  ctx.beginPath()
+  ctx.moveTo(8, 0)
+  ctx.quadraticCurveTo(-8, -16 - wing, -24, -10 - wing)
+  ctx.quadraticCurveTo(-14, 6, 4, 8)
+  ctx.fill()
+  ctx.fillStyle = 'rgb(200 230 255 / 0.22)'
+  ctx.strokeStyle = 'rgb(240 250 255 / 0.85)'
+  ctx.lineWidth = 1.8
+  ctx.beginPath()
+  ctx.arc(24, -14, 18, 0, 7)
+  ctx.fill()
+  ctx.stroke()
+  ctx.strokeStyle = '#fff'
+  ctx.lineWidth = 2.5
+  ctx.lineCap = 'round'
+  ctx.beginPath()
+  ctx.arc(24, -14, 13, 3.6, 4.5)
+  ctx.stroke()
+}
+
+const GAP_M = 4_000
+const met = new Map<number, Traveller>()
+
+/** One small thing to meet every few kilometres, for ever. */
+function wanderer(i: number): Traveller {
+  const known = met.get(i)
+  if (known) return known
+  const rng = seededRng(`wanderer${i}`)
+  const altitude = i * GAP_M + rng() * GAP_M * 0.6
+  const belt = altitude > 232_000 && altitude < 272_000
+  const roll = rng()
+  const draw = belt ? rocks(i)
+    : altitude < 190_000 && roll < 0.6 ? satellite
+    : roll < 0.45 ? rocks(i) : roll < 0.68 ? comet : roll < 0.74 ? satellite : roll < 0.89 ? paperPlane : astroPigeon
+  const speed = (draw === comet ? 0.035 : 0.005) * (0.7 + rng() * 0.6) * (rng() < 0.5 ? -1 : 1)
+  const made = { altitude, x: rng() < 0.5 ? rng() * 0.28 : 0.72 + rng() * 0.28, speed, scale: 0.7 + rng() * 0.5, draw }
+  if (met.size > 40) met.clear()
+  met.set(i, made)
+  return made
+}
+
+const LOW_ORBIT = TRAVELLERS.filter((o) => o.altitude > 60_000)
+export function spaceTravellers(altitude: number): Traveller[] {
+  const first = Math.max(Math.ceil(112_000 / GAP_M), Math.floor(altitude / GAP_M) - 2)
+  const last = Math.floor(altitude / GAP_M) + 3
+  const near = altitude < 125_000 ? [...LOW_ORBIT] : []
+  for (let i = first; i <= last; i++) near.push(wanderer(i))
+  return near
+}

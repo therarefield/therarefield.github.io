@@ -1,3 +1,5 @@
+import { placeIndex, placeNumber } from '../game/places.ts'
+
 export const metres = (m: number): string => `${m.toLocaleString('en')} m`
 
 export const longDate = (date: string): string =>
@@ -12,11 +14,5 @@ export function countdown(ms: number): string {
 }
 
 /** Where a given altitude puts you, in words. */
-export function whereabouts(m: number): string {
-  if (m <= 0) return 'Still on the grass'
-  if (m < 12_000) return 'Over the meadow'
-  if (m < 50_000) return 'Above the clouds'
-  if (m < 85_000) return 'In the deep indigo'
-  if (m < 100_000) return 'Among the auroras'
-  return 'In outer space'
-}
+export const whereabouts = (m: number): string => (m <= 0 ? 'Still on the grass' : placeNumber(placeIndex(m)).where)
+export const plural = (n: number, one: string): string => `${n.toLocaleString('en')} ${one}${n === 1 ? '' : 's'}`

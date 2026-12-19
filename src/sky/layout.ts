@@ -8,7 +8,7 @@ export function balloonLayout(screen: Screen, w: number, h: number): Layout {
   if (w >= 900) return { x: w * 0.71, y: h * 0.9, size: Math.min(h * 0.8, w * 0.48) }
   switch (screen) {
     case 'home': {
-      const y = h - 285
+      const y = h - 342
       return { x: w / 2, y, size: Math.max(160, Math.min(y - 190, w)) }
     }
     case 'flight':

@@ -7,7 +7,7 @@ it('round-trips colours through OKLab', () => {
 })
 
 it('blends without visible jumps at any altitude', () => {
-  for (let m = 0; m < 150_000; m += 250) {
+  for (let m = 0; m < 600_000; m += 250) {
     const [a, b] = [skyAt(m), skyAt(m + 250)]
     for (const k of ['top', 'mid', 'low'] as const) {
       a[k].forEach((c, i) => expect(Math.abs(c - b[k][i]!)).toBeLessThan(6))

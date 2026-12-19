@@ -16,7 +16,26 @@ const STOPS = ([
 
 export interface SkyColours { top: Rgb; mid: Rgb; low: Rgb }
 
+/** Faint colours that deep space drifts between: middle of the screen, then horizon. */
+const TINTS = ([
+  ['#04060f', '#0a1833'], ['#0b0718', '#24123c'], ['#04101a', '#0a2e38'], ['#12081a', '#3a1830'],
+  ['#060a20', '#142250'], ['#140a10', '#3a2018'], ['#05100f', '#10332c'],
+] as const).map((pair) => pair.map((c) => toLab(hex(c))) as [Rgb, Rgb])
+const TINT_M = 45_000
+
+function deepSkyAt(altitude: number): SkyColours {
+  const u = (altitude - 140_000) / TINT_M
+  const i = Math.floor(u)
+  const [a, b] = [TINTS[i % TINTS.length]!, TINTS[(i + 1) % TINTS.length]!]
+  return {
+    top: hex('#020308'),
+    mid: fromLab(mix(a[0], b[0], u - i)),
+    low: fromLab(mix(a[1], b[1], u - i)),
+  }
+}
+
 export function skyAt(altitude: number): SkyColours {
+  if (altitude >= 140_000) return deepSkyAt(altitude)
   let i = STOPS.findIndex((s) => s.at > altitude)
   if (i < 0) i = STOPS.length
   const a = STOPS[Math.max(0, i - 1)]!

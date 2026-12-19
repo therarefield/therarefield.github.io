@@ -88,6 +88,12 @@ button {
   transition: transform 0.08s, box-shadow 0.08s;
 }
 .primary:active { transform: translateY(3px); box-shadow: inset 0 1px 0 rgb(255 220 180 / 0.45), 0 0 0 #742510; }
+.secondary {
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  background: rgb(255 255 255 / 0.6);
+  font-weight: 700;
+}
 .primary.quiet { background: rgb(44 42 53 / 0.82); box-shadow: none; }
 .primary:disabled { background: #8a8390; box-shadow: none; cursor: default; }
 .plain { border: 0; background: none; text-decoration: underline; text-underline-offset: 3px; }
@@ -128,6 +134,15 @@ h1, .stamp h2, .ticket h2, .how-to h2 { font-family: var(--display); font-weight
 .cockpit { position: relative; display: grid; gap: 0.2rem; padding: 0.6rem 4.2rem 0.75rem 5.6rem; min-height: 5.1rem; align-content: center; }
 .asking.panel { padding: 0.8rem 1rem; }
 .count { font-family: inherit; font-size: 0.95rem; font-weight: 400; color: var(--soft); }
+.count-row { display: flex; align-items: center; gap: 0.75rem; }
+.balloons { display: inline-flex; gap: 3px; }
+.balloons svg { width: 17px; height: 22px; stroke-width: 1.6; stroke-linejoin: round; }
+.balloons .full { fill: #d9583a; stroke: #7a2612; animation: pop 0.45s cubic-bezier(0.2, 1.7, 0.4, 1); }
+.balloons .seam { fill: none; stroke: #ffd9a0; stroke-width: 1.1; }
+.balloons .basket { fill: #b98537; }
+.balloons .lost { fill: none; stroke: #8a8390; stroke-dasharray: 2.5 2; animation: burst 0.45s ease-out; }
+.balloons .lost .basket { fill: none; }
+@keyframes burst { from { transform: scale(1.9); opacity: 0; } }
 .altitude { font-variant-numeric: tabular-nums; }
 .altitude strong { font-size: 1.25rem; }
 .where { display: block; font-size: 0.95rem; line-height: 1.2; }
@@ -225,6 +240,30 @@ h1, .stamp h2, .ticket h2, .how-to h2 { font-family: var(--display); font-weight
 @keyframes droop { from { transform: translateY(-14px) rotate(-4deg); opacity: 0; } }
 @keyframes rattle { 20% { transform: translateX(-9px) rotate(-1deg); } 45% { transform: translateX(8px) rotate(1deg); } 70% { transform: translateX(-5px); } }
 
+.lives { margin-top: 0.2rem; font-weight: 700; }
+.land {
+  align-self: center;
+  padding: 0.4rem 1.4rem;
+  border: 2px solid rgb(255 248 234 / 0.7);
+  border-radius: 999px;
+  background: rgb(44 42 53 / 0.78);
+  color: #fff8ea;
+  font-weight: 700;
+}
+
+.hangar section, .results section { display: grid; gap: 0.6rem; padding-top: 0.9rem; border-top: 1px solid var(--line); }
+.results h2 { font-family: var(--display); font-weight: 800; font-size: 1.6rem; line-height: 1.15; }
+.results section h2 { font-size: 1.35rem; }
+.hangar h2, .results.hangar section h2 { font-size: 1.6rem; }
+.results.hangar h1 { font-size: 2.6rem; }
+.switch { display: flex; align-items: center; gap: 0.7rem; min-height: 44px; cursor: pointer; }
+.switch input { width: 24px; height: 24px; margin: 0; accent-color: var(--ember); }
+.records { display: grid; gap: 0.4rem; justify-items: start; }
+.records li { padding: 0.3rem 0.8rem; border-radius: 8px; background: #f2c14e; font-weight: 700; }
+.links { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.25rem 1.5rem; }
+summary { min-height: 44px; display: list-item; align-content: center; cursor: pointer; font-weight: 700; }
+details .log { margin-top: 0.6rem; }
+
 /* Screens and panels drift in. */
 @keyframes rise { from { opacity: 0; transform: translateY(22px); } }
 .title, .ticket, .asking, .results .panel { animation: rise 0.3s cubic-bezier(0.2, 0.8, 0.3, 1) backwards; }
@@ -235,7 +274,6 @@ h1, .stamp h2, .ticket h2, .how-to h2 { font-family: var(--display); font-weight
 .stamp h2 { font-size: clamp(1.9rem, 8vw, 2.8rem); line-height: 1.1; }
 .said { font-size: 1.15rem; font-weight: 600; overflow-wrap: anywhere; }
 .gain { font-size: 1.3rem; font-weight: 700; font-variant-numeric: tabular-nums; }
-@keyframes land { from { transform: scale(0.85); opacity: 0; } }
 
 .tier-icon { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .badge { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; background: #cfc9d6; }
@@ -265,7 +303,7 @@ h2:focus { outline: none; }
   /* Gentle fades in place of every move. */
   *, *::before, *::after { transition: none !important; }
   .title, .ticket, .asking, .results .panel, .log li, .landed .verdict { animation: appear 0.4s ease-out !important; }
-  .stamp, .stamp *, .fuel-dial { animation: none !important; }
+  .stamp, .stamp *, .fuel-dial, .balloons svg { animation: none !important; }
   .landed .verdict { animation: appear 0.4s ease-out !important; }
   @keyframes appear { from { opacity: 0; } }
 }
@@ -281,6 +319,8 @@ h2:focus { outline: none; }
   .altitude strong { font-size: 1.6rem; }
   .where { display: inline; }
   .cockpit .track { display: none; }
+  .land { align-self: start; }
+  .reveal + .land { align-self: center; }
   .gauge-side { position: fixed; left: auto; right: 2.2vw; top: 50%; display: grid; gap: 1.75rem; justify-items: center; }
   .altimeter-dial { width: clamp(7.5rem, 11vw, 10rem); }
   .ladder { display: block; position: relative; width: 12px; height: 36vh; margin-right: 4.5rem; border-radius: 6px; background: #232842; box-shadow: 0 0 0 4px #b98537, 0 6px 14px rgb(30 20 50 / 0.4); }

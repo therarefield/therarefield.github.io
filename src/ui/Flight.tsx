@@ -1,62 +1,96 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { play } from '../audio/sound.ts'
 import { promptById } from '../data/index.ts'
-import { isComplete, type DailyRun } from '../game/dailyRun.ts'
+import { balloonsLeft, MAX_BALLOONS } from '../game/endless.ts'
 import type { ActiveRound } from '../game/round.ts'
 import { getTier, tierClimb, tierFill } from '../game/tiers.ts'
-import { advance, confirm, guess } from '../state/dailyActions.ts'
-import { metres } from './format.ts'
+import { advance, confirm, guess, land, type Journey, type Ticket } from '../state/journey.ts'
+import { Balloons } from './Balloons.tsx'
+import { metres, plural } from './format.ts'
 import { useVisibleArea } from './hooks.ts'
-import { Altimeter, FuelGauge } from './instruments.tsx'
+import { Altimeter, FuelGauge, FullTank } from './instruments.tsx'
 import { TierIcon } from './TierIcon.tsx'
 import type { Reveal as RevealState } from './useReveal.ts'
 
 interface Props {
-  run: DailyRun
-  /** Altitude to show now, which holds back during the suspense. */
+  run: Journey
+  /** The part of the flight to show now, which holds back the last result during the suspense. */
+  shown: Journey['rounds']
   height: number
   reveal: RevealState
   onFinish: () => void
 }
 
-export function Flight({ run, height, reveal, onFinish }: Props) {
+export function Flight({ run, shown, height, reveal, onFinish }: Props) {
   useVisibleArea()
+  const { mode } = run.ticket
   const number = run.rounds.length + (run.current ? 1 : 0)
   return (
     <main className="flight">
-      <Altimeter height={height} climbMs={reveal.climbMs} label={`Prompt ${number} of ${run.promptIds.length}`} />
+      <Altimeter
+        height={height}
+        climbMs={reveal.climbMs}
+        endless={mode !== 'daily'}
+        label={run.length ? `Prompt ${number} of ${run.length}` : `Prompt ${number}`}
+      >
+        {mode === 'survival' && <Balloons left={balloonsLeft(shown)} />}
+      </Altimeter>
       {run.current ? (
-        <Asking key={run.current.promptId} date={run.date} round={run.current} />
+        <Asking key={number} ticket={run.ticket} round={run.current} />
       ) : (
         <Reveal key={number} run={run} reveal={reveal} onFinish={onFinish} />
+      )}
+      {mode !== 'daily' && !run.over && (run.current || reveal.stage === 'landed') && (
+        <Land
+          key={`land${number}`}
+          onLand={() => {
+            land(mode)
+            onFinish()
+          }}
+        />
       )}
     </main>
   )
 }
 
-function Asking({ date, round }: { date: string; round: ActiveRound }) {
+/** Asks for a second press, since landing cannot be undone. */
+function Land({ onLand }: { onLand: () => void }) {
+  const [sure, setSure] = useState(false)
+  useEffect(() => {
+    if (!sure) return
+    const id = setTimeout(() => setSure(false), 4000)
+    return () => clearTimeout(id)
+  }, [sure])
+  return (
+    <button className="land" onClick={() => (sure ? onLand() : setSure(true))} onBlur={() => setSure(false)}>
+      <span role="status">{sure ? 'Press again to land here' : 'Land'}</span>
+    </button>
+  )
+}
+
+function Asking({ ticket, round }: { ticket: Ticket; round: ActiveRound }) {
   const prompt = promptById.get(round.promptId)!
   const [text, setText] = useState('')
   const input = useRef<HTMLInputElement>(null)
-  const { confirming, rejected } = round
+  const { confirming, rejected, repeated } = round
 
   // Back from "Did you mean...?" or after a miss: ready to type over the guess.
   useEffect(() => {
     if (!confirming) input.current?.select()
-  }, [confirming, rejected])
+  }, [confirming, rejected, repeated])
   useEffect(() => {
-    if (rejected !== null) play((s) => s.nudge())
-  }, [rejected])
+    if (rejected !== null || repeated) play((s) => s.nudge())
+  }, [rejected, repeated])
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
-    guess(date, text)
+    guess(ticket, text)
   }
 
   return (
     <section className="panel asking">
       <div className="question">
-        <FuelGauge date={date} round={round} />
+        {round.durationMs === null ? <FullTank /> : <FuelGauge ticket={ticket} round={round} durationMs={round.durationMs} />}
         <h2 className="prompt" id="prompt">
           {prompt.text}
         </h2>
@@ -67,11 +101,11 @@ function Asking({ date, round }: { date: string; round: ActiveRound }) {
             {confirming.options.length > 1 ? 'Which one did you mean?' : 'Did you mean this?'}
           </p>
           {confirming.options.map((name, i) => (
-            <button key={name} className="primary" autoFocus={i === 0} onClick={() => confirm(date, name)}>
+            <button key={name} className="primary" autoFocus={i === 0} onClick={() => confirm(ticket, name)}>
               {name}
             </button>
           ))}
-          <button className="plain" onClick={() => confirm(date, null)}>
+          <button className="plain" onClick={() => confirm(ticket, null)}>
             {confirming.options.length > 1 ? 'None of these' : 'No'}
           </button>
         </div>
@@ -96,7 +130,8 @@ function Asking({ date, round }: { date: string; round: ActiveRound }) {
             Answer
           </button>
           <p id="notice" className="notice" role="alert">
-            {rejected !== null && `"${rejected}" isn't on our charts. One more try.`}
+            {repeated ? `You've already used ${repeated} on this flight. Try another.`
+            : rejected !== null && `"${rejected}" isn't on our charts. One more try.`}
           </p>
         </form>
       )}
@@ -104,11 +139,11 @@ function Asking({ date, round }: { date: string; round: ActiveRound }) {
   )
 }
 
-function Reveal({ run, reveal, onFinish }: { run: DailyRun; reveal: RevealState; onFinish: () => void }) {
+function Reveal({ run, reveal, onFinish }: { run: Journey; reveal: RevealState; onFinish: () => void }) {
   const { stage, skip } = reveal
   const result = run.rounds.at(-1)!
   const prompt = promptById.get(result.promptId)!
-  const last = isComplete(run)
+  const last = run.over
   const landed = stage === 'landed'
   const tier = result.kind === 'answered' ? getTier(result.tier) : null
   const name = tier?.name ?? 'Turbulence'
@@ -116,6 +151,15 @@ function Reveal({ run, reveal, onFinish }: { run: DailyRun; reveal: RevealState;
     result.kind === 'answered' ? result.answer
     : result.reason === 'timeout' ? 'Out of fuel'
     : landed ? `"${result.guess}" isn't on our charts` : (result.guess ?? '')
+
+  let lives = ''
+  if (run.ticket.mode === 'survival') {
+    const now = balloonsLeft(run.rounds)
+    const before = balloonsLeft(run.rounds.slice(0, -1))
+    if (now <= 0) lives = 'That was your last balloon'
+    else if (now < before) lives = `A balloon bursts: ${plural(now, 'balloon')} left`
+    else if (now > before) lives = now === MAX_BALLOONS ? `Balloon mended: all ${now} flying` : `Balloon mended: ${now} flying`
+  }
 
   // A press meant for one step must not also trigger the next: sending the
   // answer must not skip the reveal, and skipping must not leave it.
@@ -128,7 +172,7 @@ function Reveal({ run, reveal, onFinish }: { run: DailyRun; reveal: RevealState;
     if (performance.now() < ready.current) return
     if (!landed) skip()
     else if (last) onFinish()
-    else advance(run.date)
+    else advance(run.ticket)
   }
   useEffect(() => {
     if (landed) return
@@ -152,6 +196,7 @@ function Reveal({ run, reveal, onFinish }: { run: DailyRun; reveal: RevealState;
           <h2>{name}</h2>
           <p>{tier?.meaning ?? 'No climb this time'}</p>
           <p className="gain">{tier ? `+${metres(tierClimb(tier.id))}` : '\u00a0'}</p>
+          {lives && <p className="lives">{lives}</p>}
         </div>
         {!landed && (
           <div className="waiting" aria-hidden="true">
@@ -162,7 +207,7 @@ function Reveal({ run, reveal, onFinish }: { run: DailyRun; reveal: RevealState;
         )}
       </div>
       <p className="sr-only" role="status">
-        {landed && `${said}. ${name}. ${tier ? `Up ${metres(tierClimb(tier.id))}` : 'No climb this time'}.`}
+        {landed && `${said}. ${name}. ${tier ? `Up ${metres(tierClimb(tier.id))}` : 'No climb this time'}. ${lives}`}
       </p>
       <button className={landed ? 'primary' : 'primary quiet'} autoFocus onClick={press}>
         {!landed ? 'Skip' : last ? 'See your flight' : 'Next prompt'}

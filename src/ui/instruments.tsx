@@ -1,8 +1,9 @@
 import { useEffect, type ReactNode } from 'react'
 import { play } from '../audio/sound.ts'
 import { timeLeft, type ActiveRound } from '../game/round.ts'
+import { placeIndex, placeNumber, PLACES } from '../game/places.ts'
 import { EDGE_OF_SPACE_M } from '../game/scoring.ts'
-import { expire } from '../state/dailyActions.ts'
+import { expire, type Ticket } from '../state/journey.ts'
 import { metres, whereabouts } from './format.ts'
 import { useGlide, useNow } from './hooks.ts'
 
@@ -59,34 +60,47 @@ function AltimeterDial({ height }: { height: number }) {
   )
 }
 
-const ZONES = [
-  [0, 'Meadow'], [12_000, 'Cloud tops'], [50_000, 'Indigo'], [85_000, 'Auroras'], [100_000, 'Space'],
-] as const
+const ZONES = PLACES.filter((p) => p.at <= EDGE_OF_SPACE_M)
 
-export function Altimeter({ height, climbMs, label }: { height: number; climbMs: number; label: string }) {
+/** Below space the scale shows the whole sky. Beyond it, the way to the next place. */
+function scaleFor(height: number) {
+  if (height < EDGE_OF_SPACE_M) return { marks: ZONES, from: 0, to: EDGE_OF_SPACE_M }
+  const i = placeIndex(height)
+  const marks = [placeNumber(i), placeNumber(i + 1)]
+  return { marks, from: marks[0]!.at, to: marks[1]!.at }
+}
+
+interface AltimeterProps { height: number; climbMs: number; label: string; endless: boolean; children?: ReactNode }
+
+export function Altimeter({ height, climbMs, label, endless, children }: AltimeterProps) {
   const shown = useGlide(height, climbMs)
-  const share = `${Math.min(100, (shown / EDGE_OF_SPACE_M) * 100)}%`
+  // The daily ends around the edge of space, so its scale never moves on.
+  const { marks, from, to } = scaleFor(endless ? shown : Math.min(shown, EDGE_OF_SPACE_M - 1))
+  const share = (m: number) => `${Math.min(100, ((m - from) / (to - from)) * 100)}%`
   return (
     <header className="panel cockpit">
-      <h1 className="count">{label}</h1>
+      <div className="count-row">
+        <h1 className="count">{label}</h1>
+        {children}
+      </div>
       <p className="altitude">
         <span>
           <strong>{metres(shown)}</strong> <span className="where">{whereabouts(shown)}</span>
         </span>
       </p>
       <div className="track" aria-hidden="true">
-        <i style={{ width: share }} />
-        {ZONES.slice(1, -1).map(([m]) => (
-          <b key={m} style={{ left: `${m / 1000}%` }} />
+        <i style={{ width: share(shown) }} />
+        {marks.slice(1, -1).map((p) => (
+          <b key={p.at} style={{ left: share(p.at) }} />
         ))}
       </div>
       <div className="gauge-side" aria-hidden="true">
         <AltimeterDial height={shown} />
         <div className="ladder">
-          <i style={{ bottom: share }} />
-          {ZONES.map(([m, name]) => (
-            <span key={m} style={{ bottom: `${m / 1000}%` }} className={shown >= m ? 'passed' : undefined}>
-              {name}
+          <i style={{ bottom: share(shown) }} />
+          {marks.map((p) => (
+            <span key={p.at} style={{ bottom: share(p.at) }} className={shown >= p.at ? 'passed' : undefined}>
+              {p.name}
             </span>
           ))}
         </div>
@@ -95,20 +109,33 @@ export function Altimeter({ height, climbMs, label }: { height: number; climbMs:
   )
 }
 
+/** Free Flight without a timer: the tank never empties. */
+export const FullTank = () => (
+  <div className="fuel">
+    <Dial className="fuel-dial">
+      <path d="M20.600 67A34 34 0 1 1 79.400 67" fill="none" stroke="#f5a640" strokeWidth="7" />
+      <path d="M50 19 51.700 52h-3.400Z" fill="#fff4dc" transform="rotate(120 50 50)" />
+      <circle cx="50" cy="50" r="3.500" fill="url(#brass)" />
+      <path d="M50 73c-3-5-11-6-11 0s8 5 11 0 11-6 11 0-8 5-11 0Z" fill="none" stroke="#fff4dc" strokeWidth="3" />
+    </Dial>
+    <span className="sr-only">No time limit</span>
+  </div>
+)
+
 /** The burner's fuel gauge is the round timer. */
-export function FuelGauge({ date, round }: { date: string; round: ActiveRound }) {
+export function FuelGauge({ ticket, round, durationMs }: { ticket: Ticket; round: ActiveRound; durationMs: number }) {
   const left = timeLeft(round, useNow(100))
   const seconds = Math.ceil(left / 1000)
   const low = seconds <= 5
   const empty = left <= 0
   useEffect(() => {
-    if (empty) expire(date)
-  }, [empty, date])
+    if (empty) expire(ticket)
+  }, [empty, ticket])
   useEffect(() => {
     if (low && seconds > 0) play((s) => s.tick())
   }, [low, seconds])
 
-  const angle = -120 + (left / round.durationMs) * 240
+  const angle = -120 + (left / durationMs) * 240
   const arc = (from: number, to: number) => {
     const [x0, y0] = polar(from, 34)
     const [x1, y1] = polar(to, 34)
