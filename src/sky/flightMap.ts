@@ -1,5 +1,6 @@
 import { EDGE_OF_SPACE_M, roundPoints } from '../game/scoring.ts'
 import { placeNumber } from '../game/places.ts'
+import { placeLabel, type Messages } from '../i18n/index.ts'
 import { seededRng } from '../game/rng.ts'
 import { outcomeOf } from '../game/stats.ts'
 import { getTier, METRES_PER_POINT, tierFill } from '../game/tiers.ts'
@@ -21,6 +22,7 @@ export interface MapLayout {
   head: number
   badge: number
   text: number
+  words: Messages
   /** Places are left unmarked above this line, to leave room for a heading. */
   heading?: number
   scale: number
@@ -128,7 +130,7 @@ function drawBadge(ctx: Ctx, { x, y, round }: Stop, r: number): void {
   ctx.restore()
 }
 
-function drawBackdrop(ctx: Ctx, { w, h, text, heading = 0 }: MapLayout, floor: number, metresPerPx: number, yOf: (m: number) => number): void {
+function drawBackdrop(ctx: Ctx, { w, h, text, words, heading = 0 }: MapLayout, floor: number, metresPerPx: number, yOf: (m: number) => number): void {
   const sky = ctx.createLinearGradient(0, floor, 0, 0)
   const top = floor * metresPerPx
   sky.addColorStop(0, css(skyAt(0).low))
@@ -178,13 +180,14 @@ function drawBackdrop(ctx: Ctx, { w, h, text, heading = 0 }: MapLayout, floor: n
     ctx.lineTo(w, y)
     ctx.stroke()
     ctx.setLineDash([])
-    const label = ctx.measureText(place.name).width
+    const [name] = placeLabel(words, place)
+    const label = ctx.measureText(name).width
     ctx.fillStyle = place.at === EDGE_OF_SPACE_M ? '#f2c14e' : 'rgb(255 250 241 / 0.92)'
     ctx.beginPath()
     ctx.roundRect(text * 0.6, y - text * 0.8, label + text, text * 1.6, text * 0.5)
     ctx.fill()
     ctx.fillStyle = '#2c2a35'
-    ctx.fillText(place.name, text * 1.1, y + text * 0.05)
+    ctx.fillText(name, text * 1.1, y + text * 0.05)
   }
 
   const hill = (colour: string, rise: number, shift: number) => {

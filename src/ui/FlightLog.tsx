@@ -1,8 +1,9 @@
 import type { CSSProperties } from 'react'
-import { promptData } from '../data/index.ts'
+import { promptData, promptText } from '../data/index.ts'
 import { rarestAnswers } from '../game/suggest.ts'
 import { getTier, tierFill } from '../game/tiers.ts'
 import type { RoundResult } from '../game/types.ts'
+import { useLanguage, useMessages } from '../i18n/index.ts'
 import { TierIcon } from './TierIcon.tsx'
 
 interface Props {
@@ -12,6 +13,8 @@ interface Props {
 }
 
 export function FlightLog({ rounds, reveal }: Props) {
+  const t = useMessages()
+  const language = useLanguage()
   return (
     <ol className="log">
       {rounds.map((r, i) => {
@@ -23,15 +26,15 @@ export function FlightLog({ rounds, reveal }: Props) {
               <TierIcon tier={tier?.id ?? 'turbulence'} />
             </span>
             <span>
-              <small>{prompt?.text}</small>
+              <small>{prompt && promptText(prompt, language)}</small>
               <br />
-              {r.kind === 'answered' ? <strong>{r.answer}</strong> : r.guess ? <s>{r.guess}</s> : 'No answer'}
+              {r.kind === 'answered' ? <strong lang="en">{r.answer}</strong> : r.guess ? <s>{r.guess}</s> : t.results.noAnswer}
             </span>
-            <span className="climb">{tier?.name ?? 'Turbulence'}</span>
+            <span className="climb">{t.tiers[tier?.id ?? 'turbulence'].name}</span>
             {reveal && prompt && (
               <p className="rarest">
-                <span>{tier?.id === 'outOfThisWorld' ? 'Also rare:' : 'Rarest answers:'}</span>{' '}
-                {rarestAnswers(prompt, r.kind === 'answered' ? r.answer : undefined).join(' · ')}
+                <span>{tier?.id === 'outOfThisWorld' ? t.results.alsoRare : t.results.rarest}</span>{' '}
+                <bdi lang="en">{rarestAnswers(prompt, r.kind === 'answered' ? r.answer : undefined).join(' · ')}</bdi>
               </p>
             )}
           </li>

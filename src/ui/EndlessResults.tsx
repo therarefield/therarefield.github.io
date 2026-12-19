@@ -3,7 +3,8 @@ import { altitude } from '../game/scoring.ts'
 import { FlightLog } from './FlightLog.tsx'
 import { FlightPath } from './FlightPath.tsx'
 import { ShareBar } from './ShareBar.tsx'
-import { metres, plural, whereabouts } from './format.ts'
+import { useMessages, whereabouts } from '../i18n/index.ts'
+import { Rich } from './Rich.tsx'
 
 interface Props {
   run: EndlessRun
@@ -12,22 +13,22 @@ interface Props {
 }
 
 export function EndlessResults({ run, onAgain, onHangar }: Props) {
+  const t = useMessages()
   const height = altitude(run.rounds)
   const answers = answersGiven(run.rounds)
   const finds = rarest(run.rounds).slice(0, 5)
   const { before } = run
-  const name = `Endless Sky, ${run.mode === 'survival' ? 'Survival' : 'Free Flight'}`
   const records = [
-    height > before.altitude && (before.altitude ? `New best altitude, up from ${metres(before.altitude)}` : 'Your first altitude to beat'),
-    answers > before.answers && before.answers > 0 && `Longest run yet, up from ${plural(before.answers, 'answer')}`,
+    height > before.altitude && (before.altitude ? t.results.bestAltitude(before.altitude) : t.results.firstAltitude),
+    answers > before.answers && before.answers > 0 && t.results.longestRun(before.answers),
   ].filter((r) => r !== false)
   return (
     <main className="page results">
       <div className="panel">
-        <p>{name}</p>
-        <h1>{metres(height)}</h1>
+        <p>{t.endless}, {t[run.mode]}</p>
+        <h1>{t.metres(height)}</h1>
         <p className="lead">
-          {whereabouts(height)}, after {plural(answers, 'answer')}.
+          {t.results.after(whereabouts(t, height), answers)}
         </p>
         {records.length > 0 && (
           <ul className="records">
@@ -36,36 +37,35 @@ export function EndlessResults({ run, onAgain, onHangar }: Props) {
         )}
         {!records.length && (
           <p>
-            Best altitude <strong>{metres(before.altitude)}</strong>, longest run{' '}
-            <strong>{plural(before.answers, 'answer')}</strong>
+            <Rich>{t.results.record(before.altitude, before.answers)}</Rich>
           </p>
         )}
         {run.rounds.length > 0 && (
           <>
             <FlightPath rounds={run.rounds} />
             <ShareBar
-              title={`${name}, ${plural(answers, 'answer')}`} height={metres(height)} where={whereabouts(height)}
+              title={t.share.endless(t[run.mode], answers)} height={t.metres(height)} where={whereabouts(t, height)}
               rounds={run.rounds} fileName={`rarefied-${run.mode}`}
             />
           </>
         )}
         {finds.length > 0 && (
           <section>
-            <h2>Rarest answers this flight</h2>
+            <h2>{t.results.rarestThisFlight}</h2>
             <FlightLog rounds={finds.map((f) => ({ kind: 'answered', guess: f.answer, ...f }))} />
           </section>
         )}
         {run.rounds.length > 0 && (
           <details>
-            <summary>All {plural(run.rounds.length, 'prompt')}</summary>
+            <summary>{t.results.allPrompts(run.rounds.length)}</summary>
             <FlightLog rounds={run.rounds} reveal />
           </details>
         )}
         <button className="primary" autoFocus onClick={onAgain}>
-          Fly again
+          {t.results.again}
         </button>
         <button className="plain" onClick={onHangar}>
-          Endless Sky
+          {t.endless}
         </button>
       </div>
     </main>

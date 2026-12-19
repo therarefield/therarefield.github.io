@@ -16,6 +16,7 @@ import { Hangar } from './Hangar.tsx'
 import { Home } from './Home.tsx'
 import { HowToPlay } from './HowToPlay.tsx'
 import { useNow } from './hooks.ts'
+import { LanguageSwitch } from './LanguageSwitch.tsx'
 import { Loading } from './Loading.tsx'
 import { Logbook } from './Logbook.tsx'
 import { MuteButton } from './MuteButton.tsx'
@@ -156,6 +157,7 @@ export function App() {
     <>
       <Sky {...sky} />
       {screen}
+      <LanguageSwitch inFlight={sky.screen === 'flight'} />
       <MuteButton inFlight={sky.screen === 'flight'} />
       {help && <HowToPlay onClose={() => setHelp(false)} />}
     </>

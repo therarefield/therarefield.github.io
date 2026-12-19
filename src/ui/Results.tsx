@@ -1,7 +1,9 @@
 import { msToNextDaily } from '../game/daily.ts'
 import type { DailyRun } from '../game/dailyRun.ts'
 import { altitude, EDGE_OF_SPACE_M, reachedSpace, totalPoints } from '../game/scoring.ts'
-import { countdown, longDate, metres, whereabouts } from './format.ts'
+import { useMessages, whereabouts } from '../i18n/index.ts'
+import { countdown } from './format.ts'
+import { Rich } from './Rich.tsx'
 import { useNow } from './hooks.ts'
 import { FlightLog } from './FlightLog.tsx'
 import { FlightPath } from './FlightPath.tsx'
@@ -18,59 +20,60 @@ interface Props {
 }
 
 export function Results({ run, today, streak, onHome, onEndless, onHelp, onLogbook }: Props) {
+  const t = useMessages()
   const now = useNow(1000)
   const height = altitude(run.rounds)
   const isNewDay = run.date !== today
   return (
     <main className="page results">
       <div className="panel">
-      <p>Daily Ascent, {longDate(run.date)}</p>
-      <h1>{metres(height)}</h1>
+      <p>{t.daily}, {t.date(run.date)}</p>
+      <h1>{t.metres(height)}</h1>
       <p className="lead">
-        {whereabouts(height)}.{' '}
+        {whereabouts(t, height)}.{' '}
         {reachedSpace(run.rounds)
-          ? 'You crossed the edge of space!'
-          : `${metres(EDGE_OF_SPACE_M - height)} short of space.`}
+          ? t.results.crossed
+          : t.results.short(EDGE_OF_SPACE_M - height)}
       </p>
       <p>
-        <strong>{totalPoints(run.rounds)}</strong> of {run.promptIds.length * 100} points
+        <Rich>{t.results.points(totalPoints(run.rounds), run.promptIds.length * 100)}</Rich>
         {streak > 0 && (
           <>
-            {' '}· Streak: <strong>{streak} {streak === 1 ? 'day' : 'days'}</strong>
+            {' '}· <Rich>{t.streak(streak)}</Rich>
           </>
         )}
       </p>
       <FlightPath rounds={run.rounds} />
       <ShareBar
-        title={longDate(run.date)} height={metres(height)} where={whereabouts(height)} rounds={run.rounds} streak={streak}
+        title={t.date(run.date)} height={t.metres(height)} where={whereabouts(t, height)} rounds={run.rounds} streak={streak}
         fileName={`rarefied-${run.date}`}
       />
       <FlightLog rounds={run.rounds} reveal />
       {isNewDay ? (
         <button className="primary" onClick={onHome}>
-          Today's flight is ready
+          {t.results.newDay}
         </button>
       ) : (
-        <p>
-          Next flight in <strong className="clock">{countdown(msToNextDaily(new Date(now)))}</strong>
+        <p className="clock">
+          <Rich>{t.results.nextFlight(countdown(msToNextDaily(new Date(now))))}</Rich>
         </p>
       )}
       {!isNewDay && (
         <button className="secondary" onClick={onEndless}>
-          Keep flying in Endless Sky
+          {t.results.keepFlying}
         </button>
       )}
       <div className="links">
         {!isNewDay && (
           <button className="plain" onClick={onHome}>
-            Home
+            {t.home}
           </button>
         )}
         <button className="plain" onClick={onLogbook}>
-          Logbook
+          {t.logbook}
         </button>
         <button className="plain" onClick={onHelp}>
-          How to play
+          {t.howToPlay}
         </button>
       </div>
       </div>

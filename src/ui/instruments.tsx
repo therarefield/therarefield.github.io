@@ -4,7 +4,7 @@ import { timeLeft, type ActiveRound } from '../game/round.ts'
 import { placeIndex, placeNumber, PLACES } from '../game/places.ts'
 import { EDGE_OF_SPACE_M } from '../game/scoring.ts'
 import { expire, type Ticket } from '../state/journey.ts'
-import { metres, whereabouts } from './format.ts'
+import { placeLabel, useMessages, whereabouts } from '../i18n/index.ts'
 import { useGlide, useNow } from './hooks.ts'
 
 const polar = (degrees: number, r: number): [number, number] => {
@@ -73,6 +73,7 @@ function scaleFor(height: number) {
 interface AltimeterProps { height: number; climbMs: number; label: string; endless: boolean; children?: ReactNode }
 
 export function Altimeter({ height, climbMs, label, endless, children }: AltimeterProps) {
+  const t = useMessages()
   const shown = useGlide(height, climbMs)
   // The daily ends around the edge of space, so its scale never moves on.
   const { marks, from, to } = scaleFor(endless ? shown : Math.min(shown, EDGE_OF_SPACE_M - 1))
@@ -85,7 +86,7 @@ export function Altimeter({ height, climbMs, label, endless, children }: Altimet
       </div>
       <p className="altitude">
         <span>
-          <strong>{metres(shown)}</strong> <span className="where">{whereabouts(shown)}</span>
+          <strong>{t.metres(shown)}</strong> <span className="where">{whereabouts(t, shown)}</span>
         </span>
       </p>
       <div className="track" aria-hidden="true">
@@ -100,7 +101,7 @@ export function Altimeter({ height, climbMs, label, endless, children }: Altimet
           <i style={{ bottom: share(shown) }} />
           {marks.map((p) => (
             <span key={p.at} style={{ bottom: share(p.at) }} className={shown >= p.at ? 'passed' : undefined}>
-              {p.name}
+              {placeLabel(t, p)[0]}
             </span>
           ))}
         </div>
@@ -110,7 +111,9 @@ export function Altimeter({ height, climbMs, label, endless, children }: Altimet
 }
 
 /** Free Flight without a timer: the tank never empties. */
-export const FullTank = () => (
+export const FullTank = () => {
+  const t = useMessages()
+  return (
   <div className="fuel">
     <Dial className="fuel-dial">
       <path d="M20.600 67A34 34 0 1 1 79.400 67" fill="none" stroke="#f5a640" strokeWidth="7" />
@@ -118,12 +121,14 @@ export const FullTank = () => (
       <circle cx="50" cy="50" r="3.500" fill="url(#brass)" />
       <path d="M50 73c-3-5-11-6-11 0s8 5 11 0 11-6 11 0-8 5-11 0Z" fill="none" stroke="#fff4dc" strokeWidth="3" />
     </Dial>
-    <span className="sr-only">No time limit</span>
+    <span className="sr-only">{t.flight.noLimit}</span>
   </div>
-)
+  )
+}
 
 /** The burner's fuel gauge is the round timer. */
 export function FuelGauge({ ticket, round, durationMs }: { ticket: Ticket; round: ActiveRound; durationMs: number }) {
+  const t = useMessages()
   const left = timeLeft(round, useNow(100))
   const seconds = Math.ceil(left / 1000)
   const low = seconds <= 5
@@ -156,7 +161,7 @@ export function FuelGauge({ ticket, round, durationMs }: { ticket: Ticket; round
         <text x="76" y="82" textAnchor="middle" fontSize="9" fill="#f8ecd2" fontWeight="700">F</text>
       </Dial>
       <span className="sr-only" role="status">
-        {low ? '5 seconds of fuel left' : seconds <= 10 ? '10 seconds of fuel left' : ''}
+        {low ? t.flight.fuelLeft(5) : seconds <= 10 ? t.flight.fuelLeft(10) : ''}
       </span>
     </div>
   )

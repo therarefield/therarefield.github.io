@@ -6,3 +6,4 @@ const files = import.meta.glob<Prompt[]>('./prompts/*.json', { eager: true, impo
 export const prompts: Prompt[] = Object.values(files).flat()
 export const releases: Release[] = releaseData
 export const promptById: ReadonlyMap<string, Prompt> = new Map(prompts.map((p) => [p.id, p]))
+export { promptsCs } from '../i18n/prompts.cs.ts'

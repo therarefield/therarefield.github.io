@@ -70,3 +70,11 @@ previews. To host it elsewhere, build with `VITE_SITE_URL=https://example.com/` 
 
 Fonts: [Atkinson Hyperlegible](https://www.brailleinstitute.org/freefont/) and Sansita Swashed, both under the SIL Open
 Font License (see `public/font-licences`). Prompt lists were checked against Wikipedia.
+
+## Languages
+
+English (`en`, the default) and Czech (`cs`). The choice is saved in `localStorage`.
+
+- `src/i18n/en.ts` and `src/i18n/cs.ts` hold every piece of interface text. TypeScript fails the build if a Czech entry is missing.
+- `src/i18n/prompts.cs.ts` holds the Czech prompt texts, by prompt id. A test fails if a prompt has no translation, so add one with every new prompt.
+- Answers are typed and shown in English in both languages.

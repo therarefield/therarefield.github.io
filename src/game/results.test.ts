@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { prompts } from '../data/all.ts'
+import { en } from '../i18n/en.ts'
 import type { DailyRun } from './dailyRun.ts'
 import { shareText } from './share.ts'
 import { dailyStats } from './stats.ts'
@@ -26,14 +27,14 @@ describe('rarestAnswers', () => {
 describe('shareText', () => {
   const details = { title: 'Saturday 19 December', height: '29,250 m', where: 'Above the clouds' }
   it('draws the flight without giving anything away', () => {
-    const text = shareText({ ...details, rounds: [said('pigeon'), miss, said('outOfThisWorld'), said('aurora')], streak: 3, link: 'https://example.com/' })
+    const text = shareText({ ...details, rounds: [said('pigeon'), miss, said('outOfThisWorld'), said('aurora')], streak: 3, link: 'https://example.com/' }, en)
     expect(text).toBe(
       'Rarefied: Saturday 19 December\n29,250 m. Above the clouds.\n▁ × █ ▇\nRare finds: 1 Out of This World, 1 Aurora\nStreak: 3 days\nhttps://example.com/')
     expect(text.toLowerCase()).not.toContain('secret')
   })
   it('leaves out what there is nothing to say about', () => {
-    expect(shareText({ ...details, rounds: [miss], streak: 1, link: null })).toBe('Rarefied: Saturday 19 December\n29,250 m. Above the clouds.\n×')
-    expect(shareText({ ...details, rounds: Array(21).fill(miss) }).split('\n')).toHaveLength(2)
+    expect(shareText({ ...details, rounds: [miss], streak: 1, link: null }, en)).toBe('Rarefied: Saturday 19 December\n29,250 m. Above the clouds.\n×')
+    expect(shareText({ ...details, rounds: Array(21).fill(miss) }, en).split('\n')).toHaveLength(2)
   })
 })
 

@@ -10,7 +10,7 @@ export function balloonLayout(screen: Screen, w: number, h: number): Layout {
     case 'home': {
       const y = h - 342
       // Small phones show a smaller title and no tagline.
-      const top = h < 700 ? 88 : 190
+      const top = h < 700 ? 88 : 208
       return { x: w / 2, y, size: Math.max(120, Math.min(y - top, w)) }
     }
     case 'flight':

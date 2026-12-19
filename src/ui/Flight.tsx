@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { play } from '../audio/sound.ts'
-import { promptData } from '../data/index.ts'
+import { promptData, promptText } from '../data/index.ts'
 import { balloonsLeft, MAX_BALLOONS } from '../game/endless.ts'
 import type { ActiveRound } from '../game/round.ts'
 import { getTier, tierClimb, tierFill } from '../game/tiers.ts'
 import { advance, confirm, guess, land, type Journey, type Ticket } from '../state/journey.ts'
 import { Balloons } from './Balloons.tsx'
-import { metres, plural } from './format.ts'
+import { useLanguage, useMessages } from '../i18n/index.ts'
 import { useVisibleArea } from './hooks.ts'
 import { Altimeter, FuelGauge, FullTank } from './instruments.tsx'
 import { TierIcon } from './TierIcon.tsx'
@@ -23,6 +23,7 @@ interface Props {
 
 export function Flight({ run, shown, height, reveal, onFinish }: Props) {
   useVisibleArea()
+  const t = useMessages()
   const { mode } = run.ticket
   const number = run.rounds.length + (run.current ? 1 : 0)
   return (
@@ -31,7 +32,7 @@ export function Flight({ run, shown, height, reveal, onFinish }: Props) {
         height={height}
         climbMs={reveal.climbMs}
         endless={mode !== 'daily'}
-        label={run.length ? `Prompt ${number} of ${run.length}` : `Prompt ${number}`}
+        label={t.flight.prompt(number, run.length)}
       >
         {mode === 'survival' && <Balloons left={balloonsLeft(shown)} />}
       </Altimeter>
@@ -55,6 +56,7 @@ export function Flight({ run, shown, height, reveal, onFinish }: Props) {
 
 /** Asks for a second press, since landing cannot be undone. */
 function Land({ onLand }: { onLand: () => void }) {
+  const t = useMessages()
   const [sure, setSure] = useState(false)
   useEffect(() => {
     if (!sure) return
@@ -63,13 +65,15 @@ function Land({ onLand }: { onLand: () => void }) {
   }, [sure])
   return (
     <button className="land" onClick={() => (sure ? onLand() : setSure(true))} onBlur={() => setSure(false)}>
-      <span role="status">{sure ? 'Press again to land here' : 'Land'}</span>
+      <span role="status">{sure ? t.flight.landSure : t.flight.land}</span>
     </button>
   )
 }
 
 function Asking({ ticket, round }: { ticket: Ticket; round: ActiveRound }) {
   const prompt = promptData().promptById.get(round.promptId)!
+  const t = useMessages()
+  const language = useLanguage()
   const [text, setText] = useState('')
   const input = useRef<HTMLInputElement>(null)
   const { confirming, rejected, repeated } = round
@@ -92,13 +96,13 @@ function Asking({ ticket, round }: { ticket: Ticket; round: ActiveRound }) {
       <div className="question">
         {round.durationMs === null ? <FullTank /> : <FuelGauge ticket={ticket} round={round} durationMs={round.durationMs} />}
         <h2 className="prompt" id="prompt">
-          {prompt.text}
+          {promptText(prompt, language)}
         </h2>
       </div>
       {confirming ? (
         <div className="confirm" role="group" aria-labelledby="did-you-mean">
           <p id="did-you-mean" role="alert">
-            {confirming.options.length > 1 ? 'Which one did you mean?' : 'Did you mean this?'}
+            {confirming.options.length > 1 ? t.flight.whichOne : t.flight.didYouMean}
           </p>
           {confirming.options.map((name, i) => (
             <button key={name} className="primary" autoFocus={i === 0} onClick={() => confirm(ticket, name)}>
@@ -106,7 +110,7 @@ function Asking({ ticket, round }: { ticket: Ticket; round: ActiveRound }) {
             </button>
           ))}
           <button className="plain" onClick={() => confirm(ticket, null)}>
-            {confirming.options.length > 1 ? 'None of these' : 'No'}
+            {confirming.options.length > 1 ? t.flight.noneOfThese : t.flight.no}
           </button>
         </div>
       ) : (
@@ -115,6 +119,7 @@ function Asking({ ticket, round }: { ticket: Ticket; round: ActiveRound }) {
             ref={input}
             value={text}
             onChange={(e) => setText(e.target.value)}
+            placeholder={t.flight.hint}
             autoFocus
             type="text"
             maxLength={80}
@@ -127,11 +132,11 @@ function Asking({ ticket, round }: { ticket: Ticket; round: ActiveRound }) {
             aria-describedby="notice"
           />
           <button className="primary" disabled={!text.trim()}>
-            Answer
+            {t.flight.answer}
           </button>
           <p id="notice" className="notice" role="alert">
-            {repeated ? `You've already used ${repeated} on this flight. Try another.`
-            : rejected !== null && `"${rejected}" isn't on our charts. One more try.`}
+            {repeated ? t.flight.repeated(repeated)
+            : rejected !== null && t.flight.rejected(rejected)}
           </p>
         </form>
       )}
@@ -141,24 +146,26 @@ function Asking({ ticket, round }: { ticket: Ticket; round: ActiveRound }) {
 
 function Reveal({ run, reveal, onFinish }: { run: Journey; reveal: RevealState; onFinish: () => void }) {
   const { stage, skip } = reveal
+  const t = useMessages()
+  const language = useLanguage()
   const result = run.rounds.at(-1)!
   const prompt = promptData().promptById.get(result.promptId)!
   const last = run.over
   const landed = stage === 'landed'
   const tier = result.kind === 'answered' ? getTier(result.tier) : null
-  const name = tier?.name ?? 'Turbulence'
+  const { name, meaning } = t.tiers[tier?.id ?? 'turbulence']
   const said =
     result.kind === 'answered' ? result.answer
-    : result.reason === 'timeout' ? 'Out of fuel'
-    : landed ? `"${result.guess}" isn't on our charts` : (result.guess ?? '')
+    : result.reason === 'timeout' ? t.flight.outOfFuel
+    : landed ? t.flight.unknown(result.guess ?? '') : (result.guess ?? '')
 
   let lives = ''
   if (run.ticket.mode === 'survival') {
     const now = balloonsLeft(run.rounds)
     const before = balloonsLeft(run.rounds.slice(0, -1))
-    if (now <= 0) lives = 'That was your last balloon'
-    else if (now < before) lives = `A balloon bursts: ${plural(now, 'balloon')} left`
-    else if (now > before) lives = now === MAX_BALLOONS ? `Balloon mended: all ${now} flying` : `Balloon mended: ${now} flying`
+    if (now <= 0) lives = t.flight.lastBalloon
+    else if (now < before) lives = t.flight.burst(now)
+    else if (now > before) lives = t.flight.mended(now, now === MAX_BALLOONS)
   }
 
   // A press meant for one step must not also trigger the next: sending the
@@ -189,13 +196,13 @@ function Reveal({ run, reveal, onFinish }: { run: Journey; reveal: RevealState; 
         className={`stamp${landed ? ` landed ${tier?.id ?? 'turbulence'}` : ''}`}
         style={landed && tier ? { background: tierFill(tier) } : undefined}
       >
-        <p>{prompt.text}</p>
+        <p>{promptText(prompt, language)}</p>
         <p className="said">{said}</p>
         <div className="verdict">
           <TierIcon tier={tier?.id ?? 'turbulence'} />
           <h2>{name}</h2>
-          <p>{tier?.meaning ?? 'No climb this time'}</p>
-          <p className="gain">{tier ? `+${metres(tierClimb(tier.id))}` : '\u00a0'}</p>
+          <p>{meaning}</p>
+          <p className="gain">{tier ? `+${t.metres(tierClimb(tier.id))}` : '\u00a0'}</p>
           {lives && <p className="lives">{lives}</p>}
         </div>
         {!landed && (
@@ -207,10 +214,10 @@ function Reveal({ run, reveal, onFinish }: { run: Journey; reveal: RevealState; 
         )}
       </div>
       <p className="sr-only" role="status">
-        {landed && `${said}. ${name}. ${tier ? `Up ${metres(tierClimb(tier.id))}` : 'No climb this time'}. ${lives}`}
+        {landed && `${said}. ${name}. ${tier ? t.flight.up(t.metres(tierClimb(tier.id))) : meaning}. ${lives}`}
       </p>
       <button className={landed ? 'primary' : 'primary quiet'} autoFocus onClick={press}>
-        {!landed ? 'Skip' : last ? 'See your flight' : 'Next prompt'}
+        {!landed ? t.flight.skip : last ? t.flight.seeFlight : t.flight.next}
       </button>
     </section>
   )

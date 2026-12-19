@@ -1,5 +1,5 @@
+import type { Messages } from '../i18n/en.ts'
 import { countOutcomes, outcomeOf, type Outcome } from './stats.ts'
-import { getTier } from './tiers.ts'
 import type { RoundResult } from './types.ts'
 
 /** One bar per prompt, taller for rarer. Reads as a flight even without colour. */
@@ -20,17 +20,17 @@ export interface ShareDetails {
 }
 
 /** A result to paste anywhere. Never mentions a prompt, guess or answer. */
-export function shareText({ title, height, where, rounds, streak = 0, link }: ShareDetails): string {
+export function shareText({ title, height, where, rounds, streak = 0, link }: ShareDetails, t: Messages): string {
   const counts = countOutcomes(rounds)
   const rare = (['outOfThisWorld', 'aurora'] as const)
-    .filter((t) => counts[t])
-    .map((t) => `${counts[t]} ${getTier(t).name}`)
+    .filter((id) => counts[id])
+    .map((id) => `${counts[id]} ${t.tiers[id].name}`)
   return [
     `Rarefied: ${title}`,
     `${height}. ${where}.`,
     rounds.length <= MAX_BARS && rounds.map((r) => BARS[outcomeOf(r)]).join(' '),
-    rare.length > 0 && `Rare finds: ${rare.join(', ')}`,
-    streak > 1 && `Streak: ${streak} days`,
+    rare.length > 0 && t.share.rareFinds(rare.join(', ')),
+    streak > 1 && t.share.streak(streak),
     link,
   ].filter(Boolean).join('\n')
 }
